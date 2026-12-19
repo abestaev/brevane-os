@@ -67,6 +67,25 @@
 
 Le tout sans embauche ni licenciement, et sous le plafond de 10 k€ d'investissement. Le modèle se généralise à toute PME de service terrain : intervention → facture → encaissement.
 
+### Coût de l'infrastructure en production
+
+Estimation au volume réel de Brévane, en moyenne mensuelle sur les 24 mois de la data room : 2 300 interventions, 200 devis et 525 courriels clients par mois.
+
+| Poste | Hypothèse | Coût mensuel estimé |
+|---|---|---|
+| Vercel Pro (back-office, API, apps web, APK) | 1 siège développeur ; le trafic tient dans le crédit d'usage inclus de 20 $ | 20 $ |
+| Neon Postgres (offre Launch) | Base de 28 Mo ; 66 à 132 CU-h de calcul (heures ouvrées, mise en veille après 5 min) à 0,106 $/CU-h | 7 à 15 $ |
+| Mistral · transcription | ~4 000 min de dictée (1,5 min par intervention, plus les devis) à 0,0035 $/min | ~14 $ |
+| Mistral · LLM | ~10 M tokens en entrée, ~1,5 M en sortie : factures, devis, relances, courriels, agents | ~11 $ |
+| Géocodage et navigation | api-adresse.data.gouv.fr (gratuit, une fois à l'import) ; liens Google Maps sans clé d'API | 0 $ |
+| **Total** | | **52 à 60 $/mois, moins de 90 $ avec une marge ×2 sur l'IA** |
+
+Soit 700 à 1 000 $ par an, moins de 0,5 % des ~226 k€ récupérés chaque année sur la seule facturation de Lyon. Une dictée de technicien (transcription + extraction) coûte moins d'un centime.
+
+La démo du hackathon tient dans les offres gratuites de Vercel (Hobby) et de Neon (Free) ; seul Mistral est facturé à l'usage. En production, il faut Vercel Pro : l'offre Hobby est réservée à un usage personnel et non commercial.
+
+*Prix publics relevés le 19/12/2026, en USD hors taxes. Les modèles appelés aujourd'hui (`mistral-medium-latest`, `voxtral-mini-latest`) sont dépréciés et seront retirés le 30/04/2027. Le calcul applique donc le tarif de leurs successeurs, à adopter avant cette date : Mistral Large 4 (0,70 $ / 2,10 $ par million de tokens en entrée / sortie) et Voxtral Mini Transcribe 3.*
+
 ## 5. Schéma d'orchestration IA
 
 ```mermaid
