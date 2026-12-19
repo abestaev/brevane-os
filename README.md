@@ -67,57 +67,57 @@
 
 Le tout sans embauche ni licenciement, et sous le plafond de 10 k€ d'investissement. Le modèle se généralise à toute PME de service terrain : intervention → facture → encaissement.
 
-### Coût de l'infrastructure en production
-
-Estimation au volume réel de Brévane, en moyenne mensuelle sur les 24 mois de la data room : 2 300 interventions, 200 devis et 525 courriels clients par mois.
-
-| Poste | Hypothèse | Coût mensuel estimé |
-|---|---|---|
-| Vercel Pro (back-office, API, apps web, APK) | 1 siège développeur ; le trafic tient dans le crédit d'usage inclus de 20 $ | 20 $ |
-| Neon Postgres (offre Launch) | Base de 28 Mo ; 66 à 132 CU-h de calcul (heures ouvrées, mise en veille après 5 min) à 0,106 $/CU-h | 7 à 15 $ |
-| Mistral · transcription | ~4 000 min de dictée (1,5 min par intervention, plus les devis) à 0,0035 $/min | ~14 $ |
-| Mistral · LLM | ~10 M tokens en entrée, ~1,5 M en sortie : factures, devis, relances, courriels, agents | ~11 $ |
-| Géocodage et navigation | api-adresse.data.gouv.fr (gratuit, une fois à l'import) ; liens Google Maps sans clé d'API | 0 $ |
-| **Total** | | **52 à 60 $/mois, moins de 90 $ avec une marge ×2 sur l'IA** |
-
-Soit 700 à 1 000 $ par an, moins de 0,5 % des ~226 k€ récupérés chaque année sur la seule facturation de Lyon. Une dictée de technicien (transcription + extraction) coûte moins d'un centime.
-
-La démo du hackathon tient dans les offres gratuites de Vercel (Hobby) et de Neon (Free) ; seul Mistral est facturé à l'usage. En production, il faut Vercel Pro : l'offre Hobby est réservée à un usage personnel et non commercial.
-
-*Prix publics relevés le 19/12/2026, en USD hors taxes. Les modèles appelés aujourd'hui (`mistral-medium-latest`, `voxtral-mini-latest`) sont dépréciés et seront retirés le 30/04/2027. Le calcul applique donc le tarif de leurs successeurs, à adopter avant cette date : Mistral Large 4 (0,70 $ / 2,10 $ par million de tokens en entrée / sortie) et Voxtral Mini Transcribe 3.*
-
 ## 5. Schéma d'orchestration IA
 
 ```mermaid
-flowchart TD
-    subgraph D["1 · Diagnostic (Claude Code)"]
-        RAW["Data room Brévane<br/>20 CSV/JSONL FR + 28 mémos/entretiens"] --> AN["Script pandas analysis/leaks.py<br/>recoupe interventions × factures × contrats × devis"]
-        AN --> V["Vérification humaine<br/>bug NaN corrigé, faux positifs pièces écartés"]
-        V --> PICK["Choix : trésorerie, facture vocale, kit camion"]
+flowchart TB
+    subgraph D["1 · Diagnostic des données"]
+        direction LR
+        RAW[("Data room Brévane<br/>20 CSV/JSONL FR<br/>+ 28 mémos/entretiens")] --> AN["Claude Code · pandas<br/>analysis/leaks.py<br/>interventions × factures × contrats × devis"]
+        RAW --> AU["Codex · audit chiffré en parallèle<br/>rapprochement des 41 324 factures<br/>(repo ybelatar/thermos)"]
+        AN --> V{{"Vérification humaine<br/>bug NaN corrigé,<br/>faux positifs pièces écartés"}}
+        AU --> V
+        V --> PICK["Choix : trésorerie,<br/>facture vocale, kit camion"]
     end
-    RAW --> AU["Codex · audit chiffré en parallèle<br/>rapprochement des 41 324 factures (repo ybelatar/thermos)"]
-    AU --> V
     subgraph B["2 · Design et build en parallèle"]
-        PICK --> CD["Claude Design<br/>maquettes Calme : 5 départements, 1 agent chacun"]
-        PICK --> SPEC["Contrat d'API figé<br/>(5 endpoints)"]
-        CD --> A1
-        SPEC --> A1["Claude Code (principal)<br/>ingestion Postgres + API Next.js + 7 planches Calme"]
+        direction LR
+        CD["Claude Design<br/>maquettes Calme :<br/>5 départements, 1 agent chacun"] --> A1["Claude Code (principal)<br/>ingestion Postgres + API Next.js<br/>+ 7 planches Calme"]
+        SPEC["Contrat d'API figé<br/>(5 endpoints)"] --> A1
         SPEC --> A2["Sous-agent Claude<br/>app technicien Expo + APK Android"]
         SPEC --> A3["Claude Code<br/>app commerciale Expo + APK Android"]
     end
-    subgraph R["3 · Runtime"]
-        TECH["Technicien (voix FR)"] --> VOX["Mistral Voxtral<br/>transcription"]
+    subgraph Q["3 · Vérification et déploiement"]
+        direction LR
+        QA{{"QA : curl de chaque endpoint<br/>+ parcours complet dans le navigateur<br/>sur l'URL de prod"}} --> DEP["Vercel (prod) + APK"]
+    end
+    subgraph R["4 · En production"]
+        direction LR
+        TECH(["Technicien (voix FR)"]) --> VOX["Mistral Voxtral<br/>transcription"]
         VOX --> MED["Mistral Medium<br/>extraction JSON pièces/durée"]
         MED --> RULES["Règles Brévane en code<br/>grille 2026 + contrats + garanties"]
         RULES --> PG[("Neon Postgres<br/>Paris + Lyon unifiés")]
-        DAF["DAF"] --> REL["Mistral Medium<br/>relance depuis vraies factures"] --> PG
-        AG["Agents Octave · Lise · Maud · Elie<br/>Mistral Medium rédige depuis les lignes réelles"] --> HUM["Validation humaine<br/>journal app_actions"] --> PG
+        DAF(["DAF"]) --> REL["Mistral Medium<br/>relance depuis vraies factures"] --> PG
+        AG["Agents Octave · Lise · Maud · Elie<br/>Mistral Medium rédige<br/>depuis les lignes réelles"] --> HUM{{"Validation humaine<br/>journal app_actions"}} --> PG
     end
-    A1 --> QA["QA : curl de chaque endpoint + parcours complet<br/>dans le navigateur sur l'URL de prod"]
-    A2 --> QA
-    A3 --> QA
-    QA --> DEP["Vercel (prod) + APK"]
+    D --> B --> Q --> R
+
+    classDef build fill:#EEF2FF,stroke:#6366F1,color:#1E1B4B
+    classDef mistral fill:#FFF1E6,stroke:#EA7A1A,color:#431407
+    classDef human fill:#ECFDF3,stroke:#16A34A,color:#052E16
+    classDef data fill:#F4F4F5,stroke:#71717A,color:#18181B
+    classDef code fill:#F0F9FF,stroke:#0284C7,color:#082F49
+    class AN,AU,CD,A1,A2,A3 build
+    class VOX,MED,REL,AG mistral
+    class V,QA,HUM,TECH,DAF,PICK human
+    class RAW,PG data
+    class RULES,SPEC,DEP code
+    style D fill:#FAFAFA,stroke:#A1A1AA,color:#18181B
+    style B fill:#FAFAFA,stroke:#A1A1AA,color:#18181B
+    style Q fill:#FAFAFA,stroke:#A1A1AA,color:#18181B
+    style R fill:#FAFAFA,stroke:#A1A1AA,color:#18181B
 ```
+
+*Couleurs : violet = agents de code (Claude, Codex) · orange = Mistral en production · vert = humain (décision, vérification) · bleu = règles et infra en code · gris = données Brévane.*
 
 - **Modèles et rôles :** Claude (Opus) pour l'analyse, l'architecture et le code. Un sous-agent Claude a construit l'app technicien en parallèle sur un contrat d'API figé. Claude Design a servi aux maquettes Calme (un agent par département), Codex à un audit chiffré indépendant. Mistral Voxtral (STT français) et Mistral Medium (extraction JSON, brouillons des agents) tournent en production.
 - **Garde-fous :** le LLM n'invente jamais un prix. Il choisit des refs dans une liste fermée, et les montants viennent du code (`web/src/lib/tarifs.ts`). Les chiffres affichés sont des requêtes SQL en direct.
