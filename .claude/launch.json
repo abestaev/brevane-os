@@ -4,8 +4,20 @@
     {
       "name": "mobile-web",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd mobile && EXPO_PUBLIC_API_URL=http://localhost:3005 CI=1 npx expo start --web --port 8765"],
+      "runtimeArgs": [
+        "-c",
+        "cd mobile && EXPO_PUBLIC_API_URL=http://localhost:3005 CI=1 npx expo start --web --port 8765"
+      ],
       "port": 8765
+    },
+    {
+      "name": "commercial-web",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd commercial && CI=1 npx expo start --web --port 8766"
+      ],
+      "port": 8766
     }
   ]
 }

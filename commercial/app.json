@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Brévane Devis",
+    "slug": "brevane-devis",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "fr.brevane.devis"
+    },
+    "android": {
+      "package": "fr.brevane.devis",
+      "adaptiveIcon": {
+        "backgroundColor": "#111113",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Brévane Devis",
+      "lang": "fr"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Brévane Devis utilise le micro pour dicter votre demande de devis."
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/devis"
+    }
+  }
+}
