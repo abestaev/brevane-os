@@ -45,6 +45,7 @@ export function Sidebar({ badges }: { badges: Badges }) {
           {!mini && <>Interventions<Cnt n={badges.terrain} {...G} /></>}
         </Link>
         {!mini && <Link className={`th-nav sub${on("/kit")}`} href="/kit">Kit camion</Link>}
+        {!mini && <Link className={`th-nav sub${on("/carte")}`} href="/carte">Carte des interventions</Link>}
         <Link className={`th-nav${on("/equipes")}`} href="/equipes" title="Équipes">
           <span className="th-ico"><i style={{ width: 0, height: 0, borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderBottom: "11px solid #B39DC2" }} /></span>
           {!mini && <>Équipes</>}
