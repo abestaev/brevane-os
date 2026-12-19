@@ -5,13 +5,23 @@
 | | |
 |---|---|
 | **Équipe** | **Thermos** |
-| **Builders** | [abestaev](https://github.com/abestaev) · _coéquipier·e à compléter_ |
+| **Builders** | [abestaev](https://github.com/abestaev) · [ybelatar](https://github.com/ybelatar) |
 | **App en ligne (1 clic, sans login)** | **https://brevane-os-three.vercel.app** |
 | **App technicien (web)** | https://brevane-os-three.vercel.app/technicien · APK Android : https://brevane-os-three.vercel.app/brevane-tech.apk |
-| **Démo** | Parcours interactif : https://brevane-os-three.vercel.app/technicien (vidéo à ajouter) |
-| **Schéma d'orchestration IA** | Section 5 ci-dessous |
+| **App commerciale (web)** | https://brevane-os-three.vercel.app/devis · APK Android : https://brevane-os-three.vercel.app/brevane-devis.apk |
+| **Démo** | Parcours interactif en ligne, pas à pas : [section 3](#3-tester-en-60-secondes) |
+| **Schéma d'orchestration IA** | [Section 5](#5-schéma-dorchestration-ia) ci-dessous |
 
 > **Accès juges :** aucun login. Ouvrez l'URL, tout tourne en direct sur Postgres (données Brévane) + Mistral.
+
+### Critères du jury : où le vérifier
+
+| Critère | Ce qu'il faut ouvrir |
+|---|---|
+| **Démo, clarté et preuve en direct** | L'app en ligne, sans login. Chaque page est rendue à la demande (`force-dynamic`) par des requêtes SQL sur Paris (Sage) et Lyon (EBP) unifiés (`scripts/ingest.py`). Mistral est appelé à chaque dictée et à chaque brouillon (`web/src/lib/mistral.ts`). Parcours en 60 s : section 3. |
+| **Valeur business réelle** | 1,9 M€ de créances échues priorisées (`/recouvrement`), facturation le jour même au lieu du papier de Lyon, kit camion sous le plafond de 10 k€ de l'administratrice (`/kit`). Aucune embauche, aucun licenciement. Chiffrage : section 4. |
+| **Créativité et vision** | Le technicien dicte dans son camion, en français, et la facture se construit (Voxtral + Mistral Medium). Un agent par département prépare, l'humain valide. Le commercial dicte son devis sur le téléphone. |
+| **Workflow IA et architecture** | Schéma en section 5. Les prix ne viennent jamais du modèle : grille et contrats en code (`web/src/lib/tarifs.ts`). Chaque validation humaine est journalisée en base (`app_actions`). |
 
 ---
 
@@ -35,6 +45,8 @@
    - **Les prix sont calculés par les règles Brévane**, jamais par l'IA : grille 2026 Paris/Lyon, Essentiel/Confort/Premium, retour jamais refacturé, demi-heure entamée.
    - La garantie fabricant est détectée automatiquement. Un tap → facture et devis en base, visibles dans `/terrain?tab=live` (Interventions → Terrain en direct).
 3. **Kit camion 2027** (`/kit`) : chaque camion reçoit les pièces dont son technicien a manqué. L'allocation est optimisée sous le plafond de 10 k€ fixé par l'administratrice : **981 retours évités par an et 1 700 h de technicien libérées.**
+4. **Un agent par département** (barre latérale) : Finance · Octave, Clients · Lise, Interventions · Gaspard, Équipes · Maud, Messages · Elie. Chaque page s'ouvre sur **À décider**, **À valider** et **Confié aux agents**. Mistral Medium rédige les brouillons à partir des lignes réelles de la base : relances, propositions de contrat, envoi et relance des devis, notes au planning, réponses aux courriels des boîtes communes. Rien ne part sans validation humaine, et chaque validation est journalisée.
+5. **Brévane Devis, l'app du commercial** (APK + web `/devis`) : il dicte un devis, l'app reconnaît le client cité et prépare le devis. Les prix suivent la grille 2026, le forfait annuel n'est pas modifiable.
 
 ## 3. Tester en 60 secondes
 
@@ -42,6 +54,7 @@
    Texte à taper : *« J'ai posé l'électrovanne reçue, une heure sur place. Le compresseur fait un bruit anormal, il faut un devis pour le changer. »*
 2. Observez la facture : **contrat Essentiel**, donc déplacement et main-d'œuvre du retour inclus, pièce facturée au prix catalogue. Le devis « Réparation lourde » arrive en plus. Validez.
 3. Ouvrez https://brevane-os-three.vercel.app/terrain?tab=live (Interventions → **Terrain en direct**) : la facture et le devis sont là, avec la dictée. Puis `/recouvrement` → **Préparer la relance** sur le premier client.
+4. Ouvrez `/messages` ou `/clients` : chaque brouillon d'agent est rédigé à la demande par Mistral, à partir du courriel ou du compte réel. Rien n'est envoyé sans validation.
 
 ## 4. Valeur business
 
@@ -63,10 +76,15 @@ flowchart TD
         AN --> V["Vérification humaine<br/>bug NaN corrigé, faux positifs pièces écartés"]
         V --> PICK["Choix : trésorerie, facture vocale, kit camion"]
     end
-    subgraph B["2 · Build en parallèle"]
+    RAW --> AU["Codex · audit chiffré en parallèle<br/>rapprochement des 41 324 factures (repo ybelatar/thermos)"]
+    AU --> V
+    subgraph B["2 · Design et build en parallèle"]
+        PICK --> CD["Claude Design<br/>maquettes Calme : 5 départements, 1 agent chacun"]
         PICK --> SPEC["Contrat d'API figé<br/>(5 endpoints)"]
-        SPEC --> A1["Claude Code (principal)<br/>ingestion Postgres + API Next.js + back-office"]
-        SPEC --> A2["Sous-agent Claude<br/>app Expo React Native + APK Android"]
+        CD --> A1
+        SPEC --> A1["Claude Code (principal)<br/>ingestion Postgres + API Next.js + 7 planches Calme"]
+        SPEC --> A2["Sous-agent Claude<br/>app technicien Expo + APK Android"]
+        SPEC --> A3["Claude Code<br/>app commerciale Expo + APK Android"]
     end
     subgraph R["3 · Runtime"]
         TECH["Technicien (voix FR)"] --> VOX["Mistral Voxtral<br/>transcription"]
@@ -74,13 +92,15 @@ flowchart TD
         MED --> RULES["Règles Brévane en code<br/>grille 2026 + contrats + garanties"]
         RULES --> PG[("Neon Postgres<br/>Paris + Lyon unifiés")]
         DAF["DAF"] --> REL["Mistral Medium<br/>relance depuis vraies factures"] --> PG
+        AG["Agents Octave · Lise · Maud · Elie<br/>Mistral Medium rédige depuis les lignes réelles"] --> HUM["Validation humaine<br/>journal app_actions"] --> PG
     end
     A1 --> QA["QA : curl de chaque endpoint + parcours complet<br/>dans le navigateur sur l'URL de prod"]
     A2 --> QA
+    A3 --> QA
     QA --> DEP["Vercel (prod) + APK"]
 ```
 
-- **Modèles et rôles :** Claude (Opus) pour l'analyse, l'architecture et le code. Un sous-agent Claude a construit l'app mobile en parallèle sur un contrat d'API figé. Mistral Voxtral (STT français) et Mistral Medium (extraction JSON) tournent en production.
+- **Modèles et rôles :** Claude (Opus) pour l'analyse, l'architecture et le code. Un sous-agent Claude a construit l'app technicien en parallèle sur un contrat d'API figé. Claude Design a servi aux maquettes Calme (un agent par département), Codex à un audit chiffré indépendant. Mistral Voxtral (STT français) et Mistral Medium (extraction JSON, brouillons des agents) tournent en production.
 - **Garde-fous :** le LLM n'invente jamais un prix. Il choisit des refs dans une liste fermée, et les montants viennent du code (`web/src/lib/tarifs.ts`). Les chiffres affichés sont des requêtes SQL en direct.
 - **Vérification :** chaque chiffre du diagnostic a été recoupé (un bug de NaN gonflait la surfacturation, une piste « pièces non facturées » à 1,2 M€ s'est révélée fausse à 24 k€ et a été écartée). Chaque endpoint a été testé en prod, puis le parcours complet a été déroulé dans le navigateur.
 
