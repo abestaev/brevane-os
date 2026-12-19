@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-type Badges = { actions: number; impayes: number; terrain: number; clients?: number; devis?: number };
+type Badges = { actions: number; impayes: number; terrain: number; clients?: number; devis?: number; factures?: number };
 
 const Cnt = ({ n, bg, fg }: { n: number; bg: string; fg: string }) =>
   n > 0 ? <span className="th-cnt n" style={{ marginLeft: "auto", background: bg, color: fg }}>{n.toLocaleString("fr-FR")}</span> : null;
@@ -33,6 +33,7 @@ export function Sidebar({ badges }: { badges: Badges }) {
           {!mini && <>Finance<Cnt n={badges.actions} {...O} /></>}
         </Link>
         {!mini && <Link className={`th-nav sub${on("/recouvrement")}`} href="/recouvrement">Impayés<Cnt n={badges.impayes} {...O} /></Link>}
+        {!mini && <Link className={`th-nav sub${on("/factures")}`} href="/factures">Factures du terrain<Cnt n={badges.factures ?? 0} {...G} /></Link>}
         <Link className={`th-nav${on("/clients")}`} href="/clients" title="Clients">
           <span className="th-ico" style={{ justifyContent: "flex-start" }}><i style={{ width: 10, height: 10, borderRadius: "50%", background: "#6E9BC3" }} /><i style={{ width: 10, height: 10, borderRadius: "50%", background: "#A9C4DB", marginLeft: -4 }} /></span>
           {!mini && <>Clients<Cnt n={badges.clients ?? 0} {...B} /></>}

@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [fin, [app]] = await Promise.all([getFinance(),
-    q<{ n: number }>(`select (select count(*) from app_factures)::int + (select count(*) from app_devis)::int as n`)]);
+    q<{ n: number; f: number }>(`select (select count(*) from app_factures)::int + (select count(*) from app_devis)::int as n, (select count(*) from app_factures)::int as f`)]);
   const all = fin.scopes.ALL;
   // What waits for the DAF: the kit decision, the blocked debtor if any, and the reminders ready to validate.
   const actions = 1 + (all.bloque ? 1 : 0) + all.aRelancer.length;
@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body>
         <div className="th">
-          <Sidebar badges={{ actions, impayes: all.nDebiteurs, terrain: app.n }} />
+          <Sidebar badges={{ actions, impayes: all.nDebiteurs, terrain: app.n, factures: app.f }} />
           <main className="th-main"><Frame>{children}</Frame></main>
         </div>
       </body>

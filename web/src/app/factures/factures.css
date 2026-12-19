@@ -1,0 +1,23 @@
+/* Planche « Factures du terrain » (Finance) */
+a.th-tab { text-decoration: none; }
+.fx-live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5E8F58; margin-right: 7px; animation: fx-pulse 2s ease-in-out infinite; }
+.fx-live.off { background: #C86F36; }
+@keyframes fx-pulse { 50% { opacity: .3; } }
+.fx-scroll { overflow-x: auto; }
+.fx-scroll .th-t { min-width: 500px; }
+.fx-row { cursor: pointer; }
+.fx-row td { transition: background .2s; }
+.fx-row:hover td { background: #F6F5F1; }
+.fx-row.on td { background: #EFEEEA; }
+.fx-row:focus-visible { outline: 2px solid #3D6E96; outline-offset: -2px; }
+.fx-row.new td { animation: fx-in 3s ease-out; }
+@keyframes fx-in { from { background: #DCE8D8; } to { background: transparent; } }
+.fx-new { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #E4ECE2; color: #3E5A3A; margin-left: 8px; white-space: nowrap; }
+.fx-toast { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: #E4ECE2; color: #2D452A; font-size: 13px; line-height: 1.5; }
+.fx-lignes { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.fx-lignes td { padding: 7px 0; border-bottom: .5px solid rgba(24,24,27,.08); vertical-align: top; }
+.fx-lignes td + td { padding-left: 10px; text-align: right; white-space: nowrap; }
+.fx-tot { display: flex; justify-content: space-between; font-size: 12.5px; color: #71706B; }
+.fx-tot.g { font-size: 15px; color: #18181B; font-weight: 500; }
+.fx-dictee { margin: 0; padding: 10px 12px; border-radius: 8px; background: #F6F5F1; font-size: 12.5px; line-height: 1.55; color: #2B2A27; font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .fx-live, .fx-row.new td { animation: none; } }
