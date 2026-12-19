@@ -73,6 +73,8 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 3000
     if (e?.name === 'AbortError') {
       throw new ApiError('Le serveur met trop de temps à répondre.');
     }
+    // Trace technique (visible dans logcat) pour diagnostiquer les échecs réseau.
+    console.warn('[api] échec', init.method || 'GET', path, e?.name, e?.message);
     throw new ApiError('Pas de connexion au serveur. Vérifiez le réseau.');
   } finally {
     clearTimeout(timer);
@@ -133,7 +135,49 @@ export async function sendVoice(
       type: ext === 'm4a' ? 'audio/m4a' : `audio/${ext}`,
     } as any);
   }
+  // Sur mobile, le fetch d'Expo ne sait pas joindre un fichier désigné par son chemin
+  // (« Unsupported FormDataPart implementation ») : l'audio part donc par XMLHttpRequest.
+  if (input.kind === 'audio' && Platform.OS !== 'web') {
+    return upload<VoiceResponse>('/api/voice', form, 120000);
+  }
   return request<VoiceResponse>('/api/voice', { method: 'POST', body: form }, 120000);
+}
+
+/** Envoi multipart natif (fichier local) avec les mêmes messages d'erreur que `request`. */
+function upload<T>(path: string, form: FormData, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', getApiUrl() + path);
+    xhr.timeout = timeoutMs;
+    xhr.onload = () => {
+      let body: any = null;
+      try {
+        body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        body = null;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const detail = body && (body.error || body.message || body.detail);
+        reject(
+          new ApiError(
+            typeof detail === 'string' && detail
+              ? `Erreur du serveur : ${detail}`
+              : `Erreur du serveur (code ${xhr.status}).`
+          )
+        );
+      } else if (body === null) {
+        reject(new ApiError('Réponse du serveur illisible.'));
+      } else {
+        resolve(body as T);
+      }
+    };
+    xhr.ontimeout = () => reject(new ApiError('Le serveur met trop de temps à répondre.'));
+    xhr.onerror = () => {
+      console.warn('[api] échec envoi', path, xhr.status);
+      reject(new ApiError('Pas de connexion au serveur. Vérifiez le réseau.'));
+    };
+    xhr.send(form);
+  });
 }
 
 export function postFacture(p: {
