@@ -72,7 +72,7 @@ export default function ReviewScreen({
             </View>
             {l.remise ? null : (
               <View style={st.lineRow}>
-                {fige ? null : (
+                {fige || l.fixe ? null : (
                   <View style={st.stepper}>
                     <Pressable
                       style={st.stepBtn}

@@ -12,7 +12,7 @@ export type FormuleContrat = keyof typeof CONTRATS;
 /** « Les commerciaux peuvent accorder jusqu'à 10 % de remise » sur les prix catalogue des contrats. */
 export const REMISE_MAX = 10;
 
-export type LigneDevis = Ligne & { remisable?: boolean; remise?: boolean };
+export type LigneDevis = Ligne & { remisable?: boolean; remise?: boolean; fixe?: boolean };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Recalcule les totaux ; la ligne de remise suit les lignes « remisables ». */
@@ -32,7 +32,7 @@ export function lignesContrat(formule: FormuleContrat, nbEquipements: number): L
   const c = CONTRATS[formule];
   const n = Math.max(1, Math.round(nbEquipements || 1));
   return [
-    { libelle: `Contrat ${formule} — forfait annuel`, ref: null, quantite: 1, prix_unitaire_ht: c.base, total_ht: 0, remisable: true },
+    { libelle: `Contrat ${formule} — forfait annuel`, ref: null, quantite: 1, prix_unitaire_ht: c.base, total_ht: 0, remisable: true, fixe: true },
     { libelle: `Équipement couvert (${formule})`, ref: null, quantite: n, prix_unitaire_ht: c.parEquipement, total_ht: 0, remisable: true },
   ];
 }

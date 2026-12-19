@@ -48,6 +48,8 @@ export type Ligne = {
   total_ht: number;
   remisable?: boolean;
   remise?: boolean;
+  /** Quantité non modifiable (forfait annuel d'un contrat). */
+  fixe?: boolean;
 };
 
 export type Devis = {
