@@ -1,0 +1,20 @@
+/* Planche « Clients » (Lise) : complète les classes .th-* de globals.css. */
+.cl-a { text-decoration: none; }
+.cl-seg { display: inline-flex; align-items: center; text-decoration: none; }
+.cl-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 6px; background: #F1F0EC; font-size: 12px; color: #3F3E3A; white-space: nowrap; }
+.cl-t { border-collapse: separate; border-spacing: 0; overflow: clip; width: 100%; }
+.cl-t th, .cl-t td { border-bottom: .5px solid rgba(24,24,27,.08); padding: 0 12px; height: 44px; font-size: 13px; text-align: left; font-weight: 400; white-space: nowrap; }
+.cl-t thead th { height: 34px; font-size: 12px; color: #71706B; border-bottom: .5px solid rgba(24,24,27,.12); }
+.cl-t tbody tr { cursor: pointer; }
+.cl-t tbody th { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
+.cl-t tbody tr:hover td, .cl-t tbody tr:hover th { background: #F7F6F3; }
+.cl-t tbody tr.on td, .cl-t tbody tr.on th { background: #F1F0EC; }
+.cl-t tbody tr:focus-visible { outline: 2px solid #6E9BC3; outline-offset: -2px; }
+.cl-nom { color: inherit; text-decoration: none; font-weight: 500; }
+.cl-nom:hover { text-decoration: underline; }
+.cl-q { font: inherit; font-size: 12.5px; height: 28px; padding: 0 10px; border-radius: 7px; border: 0; background: #F1F0EC; color: #18181B; width: 190px; box-sizing: border-box; }
+.cl-q::placeholder { color: #A3A29C; }
+.cl-side { flex: 1 1 340px; max-width: 380px; border-left: .5px solid rgba(24,24,27,.08); background: #FAFAF8; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; }
+@media (max-width: 900px) {
+  .cl-side { max-width: none; border-left: 0; border-top: .5px solid rgba(24,24,27,.08); }
+}

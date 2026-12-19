@@ -151,6 +151,7 @@ create table if not exists app_devis(devis_id text primary key, created_at times
 create table if not exists relances(id serial primary key, created_at timestamptz default now(), client_ref text,
   factures text[], montant_ttc double precision, canal text, message text);
 create sequence if not exists app_factures_seq; create sequence if not exists app_devis_seq;
+create table if not exists app_actions(cle text primary key, etat text not null, note text, created_at timestamptz default now());
 """
 
 TABLES = {

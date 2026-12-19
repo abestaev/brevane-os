@@ -38,7 +38,7 @@ export default function Finance({ fin, leaks, app, kit }: Props) {
     { id: "fac", t: "Facturer le jour de l’intervention", scope: `${int(app.f)} facture${app.f > 1 ? "s" : ""} · ${int(app.d)} devis dictés · ${eur(app.ht)} HT`,
       how: "Le technicien dicte son compte rendu. Voxtral transcrit, Mistral Medium extrait les pièces et la durée ; les prix viennent de la grille 2026 et du contrat du client, jamais de l’IA.",
       why: "Avec l’appli, Paris facture à J+1. Avec le papier, Lyon facture à J+15, et la règle des 6 semaines efface le reste.",
-      src: "planif · contrats · catalogue · app_factures · app_devis", href: "/terrain", cta: "Voir le terrain en direct" },
+      src: "planif · contrats · catalogue · app_factures · app_devis", href: "/terrain?tab=live", cta: "Voir le terrain en direct" },
     { id: "kit", t: "Recharger les camions", scope: `${int(kit.evitees)} retours évités par an · ${eur(kit.spent)}`,
       how: "Chaque camion reçoit les pièces dont son technicien a manqué sur 12 mois, classées par retours évités par euro investi.",
       why: `Le kit date de 2019. ${int(kit.total)} pièces ont manqué au camion en 12 mois, et chaque retour chez le client n’est jamais refacturé.`,

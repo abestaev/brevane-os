@@ -1,0 +1,20 @@
+/* Planche « Impayés » : complète les classes .th-* de globals.css. */
+.th-sec.im-sec { padding: 28px 28px 24px; }
+.th-oct.im-side { max-width: 350px; }
+@media (max-width: 900px) { .th-sec.im-sec { padding: 22px 18px; } .th-oct.im-side { max-width: none; } }
+.im-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 640px) { .im-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.im-step { font: inherit; text-align: left; border: 0; border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; min-width: 0; }
+.im-step:hover { filter: brightness(.97); }
+.im-pick tbody tr { cursor: pointer; }
+.im-pick tbody th, .im-pick tbody td { height: 48px; }
+.im-pick thead th { position: sticky; top: 0; background: #FCFCFA; }
+.im-pick tbody tr:hover th, .im-pick tbody tr:hover td { background: #F6F5F1; }
+.im-lnk { font: inherit; color: inherit; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.im-inp { border: 0; background: transparent; font: inherit; font-size: 13px; color: #18181B; box-sizing: border-box; min-width: 0; }
+.im-field { font: inherit; font-size: 13px; color: #2B2A27; background: #FCFCFA; border: .5px solid rgba(24,24,27,.2); border-radius: 8px; padding: 7px 10px; width: 100%; box-sizing: border-box; }
+.im-chip { font-size: 12px; height: 22px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; white-space: nowrap; }
+.im-sw { width: 30px; height: 18px; border-radius: 9px; position: relative; flex: 0 0 30px; }
+.im-sw i { position: absolute; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.im-side .th-draft { background: #FCFCFA; box-shadow: 0 0 0 .5px rgba(24,24,27,.2); }
+.im-step:focus-visible, .im-lnk:focus-visible, .im-inp:focus-visible, .im-field:focus-visible { outline: 2px solid #3D6E96; outline-offset: 1px; }

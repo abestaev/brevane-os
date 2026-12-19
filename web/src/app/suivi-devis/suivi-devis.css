@@ -1,0 +1,24 @@
+/* Planche « Suivi des devis » (Lise) : compléments aux classes .th-* */
+.dv-sec { padding: 28px 28px 24px; }
+.dv-side { max-width: 350px; border-left: .5px solid rgba(24,24,27,.08); }
+@media (max-width: 900px) {
+  .dv-sec { padding: 22px 18px; }
+  .dv-side { max-width: none; border-left: 0; border-top: .5px solid rgba(24,24,27,.08); }
+}
+.dv-grid { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 10px; }
+.dv-card { font: inherit; color: inherit; text-align: left; border: 0; background: #FCFCFA; border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; font-size: 13px; min-width: 0; }
+.dv-card:hover { filter: brightness(.97); }
+.dv-more { font: inherit; font-size: 12px; color: #686762; padding: 2px 4px; line-height: 1.45; border: 0; background: none; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.dv-more:hover { color: #18181B; }
+.dv-lnk { font: inherit; color: inherit; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.dv-a { color: inherit; text-decoration: none; font-weight: 500; }
+.dv-a:hover { color: #2F5C80; text-decoration: underline; text-underline-offset: 2px; }
+.dv-inp { border: 0; background: transparent; font: inherit; font-size: 13px; color: #18181B; box-sizing: border-box; min-width: 0; outline: 0; }
+.dv-ta { font: inherit; font-size: 13px; line-height: 1.55; color: #2B2A27; background: #FCFCFA; border: .5px solid rgba(24,24,27,.2); border-radius: 8px; padding: 10px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
+.dv-chip { font-size: 12px; height: 22px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; white-space: nowrap; }
+.dv-pick tbody tr { cursor: pointer; }
+.dv-pick tbody th, .dv-pick tbody td { height: 48px; }
+.dv-pick thead th { position: sticky; top: 0; background: #FCFCFA; }
+.dv-sw { width: 30px; height: 18px; border-radius: 9px; position: relative; flex: 0 0 30px; }
+.dv-sw i { position: absolute; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.dv-card:focus-visible, .dv-lnk:focus-visible, .dv-a:focus-visible, .dv-ta:focus-visible, .dv-more:focus-visible { outline: 2px solid #3D6E96; outline-offset: 1px; }
