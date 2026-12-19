@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ClientLigne, Commercial, DevisEnvoye, euros, getMesDevis, getPortefeuille, initiales } from '../api';
-import { C, ErrorBox, Icon, Loading, sep, T, Tag } from '../ui';
+import { Btn, C, ErrorBox, Icon, Loading, sep, T, Tag } from '../ui';
 
 export type Onglet = 'prospects' | 'tous' | 'devis';
 const ONGLETS: { id: Onglet; label: string }[] = [
@@ -21,12 +21,14 @@ export default function HomeScreen({
   onOnglet,
   onOpen,
   onLogout,
+  onNouveau,
 }: {
   user: Commercial;
   onglet: Onglet;
   onOnglet: (o: Onglet) => void;
   onOpen: (ref: string) => void;
   onLogout: () => void;
+  onNouveau: () => void;
 }) {
   const [q, setQ] = useState('');
   const [clients, setClients] = useState<ClientLigne[] | null>(null);
@@ -59,6 +61,7 @@ export default function HomeScreen({
   }, [load, q]);
 
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
       <View style={st.header}>
         <View style={{ flex: 1 }}>
@@ -165,11 +168,16 @@ export default function HomeScreen({
         </View>
       )}
     </ScrollView>
+      <View style={st.bottom}>
+        <Btn label="Nouveau devis" icon="plus" onPress={onNouveau} />
+      </View>
+    </View>
   );
 }
 
 const st = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40 },
+  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
+  bottom: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 },
   header: { flexDirection: 'row', alignItems: 'flex-end' },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.text, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },

@@ -8,6 +8,7 @@ import { C, Loading } from './src/ui';
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen, { Onglet } from './src/screens/HomeScreen';
 import ClientScreen from './src/screens/ClientScreen';
+import PickClientScreen from './src/screens/PickClientScreen';
 import ComposeScreen from './src/screens/ComposeScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 
@@ -15,6 +16,7 @@ type Screen =
   | { name: 'boot' }
   | { name: 'login'; saved: Commercial | null }
   | { name: 'home'; user: Commercial }
+  | { name: 'pick'; user: Commercial }
   | { name: 'client'; user: Commercial; ref: string }
   | { name: 'compose'; user: Commercial; fiche: Fiche }
   | { name: 'review'; user: Commercial; fiche: Fiche; reponse: DevisReponse };
@@ -38,6 +40,7 @@ export default function App() {
         saveUser(null);
         setScreen({ name: 'login', saved: null });
         return true;
+      case 'pick':
       case 'client':
         setScreen({ name: 'home', user: screen.user });
         return true;
@@ -82,6 +85,16 @@ export default function App() {
           onOnglet={setOnglet}
           onLogout={back}
           onOpen={(ref) => setScreen({ name: 'client', user: screen.user, ref })}
+          onNouveau={() => setScreen({ name: 'pick', user: screen.user })}
+        />
+      );
+      break;
+    case 'pick':
+      content = (
+        <PickClientScreen
+          user={screen.user}
+          onBack={back}
+          onPick={(fiche) => setScreen({ name: 'compose', user: screen.user, fiche })}
         />
       );
       break;
