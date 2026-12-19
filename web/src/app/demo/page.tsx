@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Demo · Brévane OS",
-  description: "The 18-second demo: the technician talks, the invoice builds itself and reaches the office live.",
+  description: "The 36-second demo: the technician talks, the invoice builds itself and reaches the office live.",
 };
 
 // /demo : la vidéo seule, plein écran, par-dessus le back-office (même fond papier que la vidéo).
@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
         playsInline
         controls
         preload="auto"
-        aria-label={lang === "fr" ? "Démo Brévane OS en 18 secondes" : "Brévane OS demo in 18 seconds"}
+        aria-label={lang === "fr" ? "Démo Brévane OS en 36 secondes" : "Brévane OS demo in 36 seconds"}
         style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "#F1F0EC" }}
       />
     </div>
