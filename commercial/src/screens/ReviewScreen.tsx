@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { chiffrer, Commercial, Devis, DevisReponse, envoyerDevis, euros } from '../api';
+import { chiffrer, Commercial, completerDevis, Devis, DevisReponse, envoyerDevis, euros, Saisie } from '../api';
+import Complement from '../Complement';
 import { Btn, C, ErrorBox, Icon, RoundBtn, sep, T } from '../ui';
 
 const fmtQte = (q: number) => (Number.isInteger(q) ? String(q) : String(q).replace('.', ','));
@@ -22,6 +23,17 @@ export default function ReviewScreen({
   const [devis, setDevis] = useState<Devis>(reponse.devis);
   const [etat, setEtat] = useState<{ busy?: boolean; error?: string; id?: string }>({});
   const [dictee, setDictee] = useState(false);
+  // Compléments ajoutés après coup : gardés avec la demande d'origine pour l'ADV.
+  const [complements, setComplements] = useState<string[]>([]);
+  const [ajoute, setAjoute] = useState<string | null>(null);
+  const demande = [reponse.transcript, ...complements.map((c) => `+ ${c}`)].join('\n');
+
+  const completer = async (s: Saisie) => {
+    const r = await completerDevis(s, client.client_ref, devis);
+    setDevis(r.devis);
+    setComplements((c) => [...c, r.transcript]);
+    setAjoute(r.ajouts.join(', '));
+  };
   const fige = !!etat.busy || !!etat.id;
 
   const setQte = (i: number, q: number) =>
@@ -34,7 +46,7 @@ export default function ReviewScreen({
       const r = await envoyerDevis({
         client_ref: client.client_ref,
         commercial: user.matricule,
-        transcript: reponse.transcript,
+        transcript: demande,
         devis,
       });
       setEtat({ id: r.devis_id });
@@ -115,6 +127,19 @@ export default function ReviewScreen({
           </View>
         ))}
 
+        {fige ? null : (
+          <Complement
+            onSaisie={completer}
+            exemple="« Ajoute deux heures de main-d'œuvre. »"
+            suggestions={["1 h de main-d'œuvre", 'Déplacement', "Contrôle d'étanchéité", 'Contrat Confort']}
+          />
+        )}
+        {ajoute ? (
+          <Text style={st.ajoute} accessibilityLiveRegion="polite">
+            Ajouté : {ajoute}
+          </Text>
+        ) : null}
+
         {remises.length > 0 ? (
           <>
             <Text style={[T.caption, st.section]}>Remise commerciale</Text>
@@ -149,7 +174,7 @@ export default function ReviewScreen({
         >
           <Text style={st.toggleText}>{dictee ? 'Masquer votre demande' : 'Voir votre demande'}</Text>
         </Pressable>
-        {dictee ? <Text style={[T.sub, { fontStyle: 'italic' }]}>« {reponse.transcript} »</Text> : null}
+        {dictee ? <Text style={[T.sub, { fontStyle: 'italic' }]}>« {demande} »</Text> : null}
 
         {etat.error ? <ErrorBox message={etat.error} /> : null}
       </ScrollView>
@@ -181,6 +206,7 @@ export default function ReviewScreen({
 const st = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 },
   num: { fontVariant: ['tabular-nums'] },
+  ajoute: { marginTop: 10, fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.green },
   client: { marginTop: 18, borderRadius: 18, backgroundColor: C.fill, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   changer: { fontSize: 15, fontWeight: '600', color: C.text, textDecorationLine: 'underline' },
   section: { marginTop: 28, marginBottom: 6 },

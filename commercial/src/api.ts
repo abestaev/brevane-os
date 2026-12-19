@@ -189,6 +189,28 @@ export async function preparerDevis(
   return request<DevisReponse | ClientAChoisir>('/api/devis-commercial', { method: 'POST', body: form }, 120000);
 }
 
+export type ComplementReponse = { transcript: string; resume: string; ajouts: string[]; devis: Devis };
+
+/** Complète un devis déjà chiffré, à la voix ou au clavier ; le serveur ajoute les éléments aux prix des règles. */
+export async function completerDevis(saisie: Saisie, client_ref: string, devis: Devis): Promise<ComplementReponse> {
+  const form = new FormData();
+  form.append('client_ref', client_ref);
+  form.append('devis', JSON.stringify(devis));
+  if (saisie.kind === 'text') {
+    form.append('text', saisie.text);
+  } else if (Platform.OS === 'web') {
+    const blob = await (await fetch(saisie.uri)).blob();
+    const type = blob.type || 'audio/webm';
+    const ext = type.includes('mp4') || type.includes('m4a') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+    form.append('audio', blob, `note.${ext}`);
+  } else {
+    const ext = saisie.uri.split('.').pop() || 'm4a';
+    form.append('audio', { uri: saisie.uri, name: `note.${ext}`, type: ext === 'm4a' ? 'audio/m4a' : `audio/${ext}` } as any);
+    return upload<ComplementReponse>('/api/devis-complement', form, 120000);
+  }
+  return request<ComplementReponse>('/api/devis-complement', { method: 'POST', body: form }, 120000);
+}
+
 export function envoyerDevis(p: { client_ref: string; commercial: string; transcript: string; devis: Devis }) {
   return request<{ devis_id: string }>('/api/devis', {
     method: 'POST',

@@ -180,6 +180,28 @@ function upload<T>(path: string, form: FormData, timeoutMs: number): Promise<T> 
   });
 }
 
+export type ComplementReponse = { transcript: string; resume: string; ajouts: string[]; facture: Facture };
+
+/** Complète la facture en cours, à la voix ou au clavier : pièces et temps en plus, aux mêmes règles de prix. */
+export async function completerFacture(input: VoiceInput, planif_id: string, facture: Facture): Promise<ComplementReponse> {
+  const form = new FormData();
+  form.append('planif_id', planif_id);
+  form.append('facture', JSON.stringify(facture));
+  if (input.kind === 'text') {
+    form.append('text', input.text);
+  } else if (Platform.OS === 'web') {
+    const blob = await (await fetch(input.uri)).blob();
+    const type = blob.type || 'audio/webm';
+    const ext = type.includes('mp4') || type.includes('m4a') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+    form.append('audio', blob, `note.${ext}`);
+  } else {
+    const ext = input.uri.split('.').pop() || 'm4a';
+    form.append('audio', { uri: input.uri, name: `note.${ext}`, type: ext === 'm4a' ? 'audio/m4a' : `audio/${ext}` } as any);
+    return upload<ComplementReponse>('/api/facture-complement', form, 120000);
+  }
+  return request<ComplementReponse>('/api/facture-complement', { method: 'POST', body: form }, 120000);
+}
+
 export function postFacture(p: {
   planif_id: string;
   technicien: string;

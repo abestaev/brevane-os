@@ -36,3 +36,11 @@ export function lignesContrat(formule: FormuleContrat, nbEquipements: number): L
     { libelle: `Équipement couvert (${formule})`, ref: null, quantite: n, prix_unitaire_ht: c.parEquipement, total_ht: 0, remisable: true },
   ];
 }
+
+// Objets de devis « matériel » présents dans l'historique Brévane (data/commerce/devis.csv).
+export const OBJETS_MATERIEL = [
+  "Remplacement équipement", "Remplacement vitrine réfrigérée", "Remplacement armoire réfrigérée",
+  "Remplacement chambre froide positive", "Remplacement chambre froide négative", "Remplacement groupe de condensation",
+  "Remplacement saladette / table réfrigérée", "Remplacement cellule de refroidissement",
+  "Extension / ajout matériel", "Installation chambre froide / cuisine complète", "Réparation lourde",
+];

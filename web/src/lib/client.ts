@@ -50,7 +50,7 @@ export type Candidat = { client_ref: string; nom: string; ville: string | null; 
  * Score = recouvrement des mots (2·communs / (cités + nom)). On ne tranche que si un client se détache nettement ;
  * sinon on renvoie les plus proches et c'est le commercial qui choisit.
  */
-export async function trouverClient(cite: string, commercial: string | null): Promise<{ client: Candidat | null; candidats: Candidat[] }> {
+export async function trouverClient(cite: string, commercial: string | null, phrase = ""): Promise<{ client: Candidat | null; candidats: Candidat[] }> {
   const voulu = mots(cite);
   if (voulu.length === 0) return { client: null, candidats: [] };
   const classer = (rows: { client_ref: string; nom: string; ville: string | null }[]) =>
@@ -61,7 +61,16 @@ export async function trouverClient(cite: string, commercial: string | null): Pr
       for (const m of voulu) { const i = reste.indexOf(m); if (i >= 0) { communs++; reste.splice(i, 1); } }
       return { ...r, score: (2 * communs) / (voulu.length + nom.length) };
     }).filter((c) => c.score >= 0.4).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
-  const net = (c: Candidat[]) => c[0] && c[0].score >= 0.75 && (c.length === 1 || c[0].score - c[1].score >= 0.05) ? c[0] : null;
+  // Départage par la phrase entière : le nom extrait est parfois tronqué (« Résidence Bleue » pour « Cuisine centrale
+  // Résidence Bleue »). On retient alors le candidat dont TOUS les mots figurent dans la phrase, s'il est le seul le plus long.
+  const dits = mots(phrase);
+  const parLaPhrase = (c: Candidat[]) => {
+    const complets = c.filter((x) => mots(x.nom).every((m) => dits.includes(m)))
+      .sort((a, b) => mots(b.nom).length - mots(a.nom).length);
+    return complets[0] && (complets.length === 1 || mots(complets[0].nom).length > mots(complets[1].nom).length) ? complets[0] : null;
+  };
+  const net = (c: Candidat[]) =>
+    c[0] && c[0].score >= 0.75 && (c.length === 1 || c[0].score - c[1].score >= 0.05) ? c[0] : parLaPhrase(c);
 
   let candidats: Candidat[] = [];
   if (commercial) {

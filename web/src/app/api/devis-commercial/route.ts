@@ -74,7 +74,7 @@ Demande du commercial :
     // Client non fourni : on le reconnaît dans la dictée. S'il n'est pas net, le commercial choisit parmi les plus proches.
     if (!fiche) {
       const cite = (x.client_cite ?? "").trim();
-      const r = cite ? await trouverClient(cite, commercial) : { client: null, candidats: [] };
+      const r = cite ? await trouverClient(cite, commercial, transcript) : { client: null, candidats: [] };
       fiche = r.client ? await ficheClient(r.client.client_ref) : null;
       if (!fiche) {
         return json({ transcript, client_a_choisir: true, client_cite: cite || null,

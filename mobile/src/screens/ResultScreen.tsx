@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
+  completerFacture,
   Devis,
   euros,
   Facture,
@@ -10,8 +11,10 @@ import {
   postFacture,
   recompute,
   Technicien,
+  VoiceInput,
   VoiceResponse,
 } from '../api';
+import Complement from '../Complement';
 import { Btn, C, Card, CircleBtn, ErrorBox, Icon, T } from '../ui';
 
 const RESULTATS: Record<string, { label: string; color: string; bg: string; ok?: boolean }> = {
@@ -140,6 +143,18 @@ export default function ResultScreen({
   const [fState, setFState] = useState<{ busy?: boolean; error?: string; numero?: string }>({});
   const [dState, setDState] = useState<{ busy?: boolean; error?: string; id?: string }>({});
   const res = RESULTATS[result.resultat];
+  // Compléments dictés après coup : gardés avec la note d'origine.
+  const [complements, setComplements] = useState<string[]>([]);
+  const [ajoute, setAjoute] = useState<string | null>(null);
+  const note = [result.transcript, ...complements.map((c) => `+ ${c}`)].join('\n');
+
+  const completer = async (input: VoiceInput) => {
+    if (!facture) return;
+    const r = await completerFacture(input, job.planif_id, facture);
+    setFacture(r.facture);
+    setComplements((c) => [...c, r.transcript]);
+    setAjoute(r.ajouts.join(', '));
+  };
 
   const validerFacture = async () => {
     if (!facture) return;
@@ -148,7 +163,7 @@ export default function ResultScreen({
       const r = await postFacture({
         planif_id: job.planif_id,
         technicien: tech.matricule,
-        transcript: result.transcript,
+        transcript: note,
         facture,
       });
       setFState({ numero: r.numero });
@@ -211,7 +226,7 @@ export default function ResultScreen({
           </View>
         </Pressable>
         {showTranscript ? (
-          <Text style={[T.body, st.transcript]}>« {result.transcript} »</Text>
+          <Text style={[T.body, st.transcript]}>« {note} »</Text>
         ) : null}
       </Card>
 
@@ -225,6 +240,18 @@ export default function ResultScreen({
             onChange={(l) => setFacture(recompute(facture, l))}
           />
           {facture.regle ? <Text style={st.footnote}>{facture.regle}</Text> : null}
+          {fState.numero || fState.busy ? null : (
+            <Complement
+              onSaisie={completer}
+              exemple="« J'ai aussi changé un joint de porte. »"
+              suggestions={['Un joint de porte', 'Une sonde de température', 'Une demi-heure de plus']}
+            />
+          )}
+          {ajoute ? (
+            <Text style={st.ajoute} accessibilityLiveRegion="polite">
+              Ajouté : {ajoute}
+            </Text>
+          ) : null}
           <View style={{ marginTop: 14 }}>
             {fState.numero ? (
               <Done label="Facture enregistrée" numero={fState.numero} />
@@ -296,6 +323,7 @@ const st = StyleSheet.create({
   },
   transcript: { fontStyle: 'italic', color: C.sub, paddingHorizontal: 16, paddingBottom: 14 },
   section: { marginTop: 24, marginBottom: 8, marginLeft: 16 },
+  ajoute: { marginTop: 10, marginHorizontal: 16, fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.green },
   footnote: { marginTop: 8, marginHorizontal: 16, fontSize: 13, lineHeight: 18, color: C.sub },
   line: { paddingVertical: 14, paddingRight: 16 },
   lineMeta: { marginTop: 2, fontSize: 13, lineHeight: 18, color: C.sub },

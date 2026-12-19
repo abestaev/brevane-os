@@ -44,7 +44,7 @@ export const T: Record<string, TextStyle> = {
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.sub },
 };
 
-type IconName = 'back' | 'chevron' | 'nav' | 'mic' | 'check' | 'backspace';
+type IconName = 'back' | 'chevron' | 'nav' | 'mic' | 'check' | 'backspace' | 'plus';
 
 const ICONS: Record<IconName, { d: string[]; w: number }> = {
   back: { d: ['M15 5l-7 7 7 7'], w: 2.6 },
@@ -52,6 +52,7 @@ const ICONS: Record<IconName, { d: string[]; w: number }> = {
   nav: { d: ['M3 11l18-8-8 18-2-8-8-2z'], w: 2.1 },
   mic: { d: ['M5 11a7 7 0 0 0 14 0', 'M12 18v3'], w: 2.2 },
   check: { d: ['M5 12.5l4.5 4.5L19 7.5'], w: 3 },
+  plus: { d: ['M12 5v14', 'M5 12h14'], w: 2.6 },
   backspace: {
     d: ['M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z', 'M12 9.5l5 5', 'M17 9.5l-5 5'],
     w: 1.8,
