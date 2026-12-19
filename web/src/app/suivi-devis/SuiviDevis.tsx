@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Suivi, DevisOuvert, ScopeKey } from "@/lib/suivi-devis";
 import { eur, int } from "@/lib/fmt";
+import AutoRefresh from "../terrain/AutoRefresh";
 import "./suivi-devis.css";
 
 type Tab = "pipe" | "rel" | "env" | "rt" | "perf";
@@ -38,7 +39,8 @@ export default function SuiviDevis({ data }: { data: Suivi }) {
     const a = e === "envoye" ? 0 : d.age;
     return { ...d, k, a, left: data.maxAccept - a, flag: d.du_ttc > 2000 ? `Impayé ${eur(d.du_ttc)}` : "" };
   };
-  const prio = (x: V, y: V) => Number(!!y.flag) - Number(!!x.flag) || y.montant_ht - x.montant_ht;
+  // Quotes just dictated in the apps come first, then the ones whose client already owes money, then the biggest.
+  const prio = (x: V, y: V) => Number(!!y.dicte) - Number(!!x.dicte) || Number(!!y.flag) - Number(!!x.flag) || y.montant_ht - x.montant_ht;
 
   const [site, setSite] = useState<ScopeKey>("ALL");
   const [tab, setTab] = useState<Tab>("pipe");
@@ -119,7 +121,8 @@ export default function SuiviDevis({ data }: { data: Suivi }) {
     : q.k === "due" && q.left <= 10 ? `Plus que ${Math.max(q.left, 0)} jour${q.left > 1 ? "s" : ""} : aucun devis n’a été accepté au-delà de ${data.maxAccept} jours.` : "";
   const hist: { d: string; t: string }[] = [];
   if (q) {
-    hist.push({ d: jm(q.date_demande), t: q.intervention_liee ? `Demande issue de l’intervention ${q.intervention_liee}` : ORIGINE[q.origine] ?? "Demande reçue" });
+    hist.push({ d: jm(q.date_demande), t: q.dicte ? `Devis dicté par ${q.redacteur}${q.intervention_liee ? ` pendant l’intervention ${q.intervention_liee}` : " dans l’appli commerciale"}`
+      : q.intervention_liee ? `Demande issue de l’intervention ${q.intervention_liee}` : ORIGINE[q.origine] ?? "Demande reçue" });
     if (q.date_envoi) hist.push({ d: jm(q.date_envoi), t: `Devis envoyé par ${q.redacteur}` });
     if (je) hist.push({ d: jm(je.created_at), t: je.etat === "envoye" ? "Envoi validé dans Thermos" : je.etat === "relance" ? "Relance validée dans Thermos" : je.etat === "gagne" ? "Marqué comme gagné" : `Marqué comme perdu${je.note ? ` : ${je.note.toLowerCase()}` : ""}` });
     else if (q.date_envoi) hist.push({ d: "—", t: "Aucune relance enregistrée" });
@@ -130,6 +133,7 @@ export default function SuiviDevis({ data }: { data: Suivi }) {
 
   return (
     <>
+      <AutoRefresh ms={15000} />
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap", paddingLeft: 10 }}>
         <div role="tablist" aria-label="Devis" style={{ display: "flex", alignItems: "flex-end", gap: 2, flexWrap: "wrap" }}>
           {actTabs.map(([id, label, n, blue]) => (
@@ -168,6 +172,7 @@ export default function SuiviDevis({ data }: { data: Suivi }) {
                     {c.items.map((d) => (
                       <button key={d.devis_id} className="dv-card" onClick={() => setSel(d.devis_id)} aria-pressed={sel === d.devis_id}
                         style={{ boxShadow: sel === d.devis_id ? "0 0 0 1.5px #18181B" : "0 0 0 .5px rgba(24,24,27,.14)" }}>
+                        {d.dicte && <span style={{ fontSize: 11, color: "#2E4A63", background: "#E3ECF4", borderRadius: 5, padding: "2px 6px", alignSelf: "flex-start" }}>Dicté · {d.devis_id}</span>}
                         <span style={{ fontWeight: 500, lineHeight: 1.35 }}>{d.nom}</span>
                         <span style={{ fontSize: 12, color: grey, lineHeight: 1.35 }}>{short(d.objet)}</span>
                         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6, marginTop: 2 }}><span className="n">{eur(d.montant_ht)}</span>
@@ -238,6 +243,8 @@ export default function SuiviDevis({ data }: { data: Suivi }) {
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}><span className="n" style={{ fontSize: 21, fontWeight: 500 }}>{eur(q.montant_ht)} HT</span>
               <span className="dv-chip" style={{ background: STL[q.k][1], color: STL[q.k][2] }}>{STL[q.k][0]}</span></div>
             {warn && <p style={{ margin: 0, padding: "10px 12px", borderRadius: 8, background: "#F8E9E2", color: "#7A2A14", fontSize: 13, lineHeight: 1.5 }}>{warn}</p>}
+            {q.dicte && q.transcript && <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={{ fontSize: 12, color: grey }}>Dictée de {q.redacteur}</span>
+              <p style={{ margin: 0, padding: "10px 12px", borderRadius: 8, background: "#F1F0EC", fontSize: 12.5, lineHeight: 1.55, color: "#2B2A27", fontStyle: "italic" }}>« {q.transcript} »</p></div>}
             {writable && draftTxt !== undefined && <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={{ fontSize: 12, color: grey }}>{q.k === "draft" ? "Message d’accompagnement rédigé par Lise" : "Relance rédigée par Lise"} · Mistral Medium</span>
               <textarea className="dv-ta" rows={11} value={draftTxt} onChange={(e) => setTxt({ ...txt, [q.devis_id]: e.target.value })} /></label>}
             {q.k === "relance" && je?.note && <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={{ fontSize: 12, color: grey }}>Relance validée</span>

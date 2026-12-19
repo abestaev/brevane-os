@@ -13,7 +13,24 @@ export type DevisOuvert = {
   /** Days since the quote was sent, or since it was requested when it has not left yet. */
   age: number;
   du_ttc: number; nb_dues: number;
+  /** Quote dictated in the field or sales app (table app_devis), waiting to be sent to the customer. */
+  dicte?: boolean; transcript?: string | null;
 };
+
+/** Quotes dictated in the apps, shaped like open quotes: "to send", dated and aged from the real dictation day. */
+const APP_OUVERTS = `
+  select a.devis_id, coalesce(c.site, p.agence, 'Gennevilliers') as agence, a.client_ref, coalesce(c.nom, a.client_ref) as nom, c.enseigne, c.ville, c.email,
+    coalesce(nullif(trim(a.objet), ''), 'Devis dicté') as objet, a.total_ht::float as montant_ht,
+    (a.created_at at time zone 'Europe/Paris')::date::text as date_demande, null::text as date_envoi, 'dicte' as origine, 'a_envoyer' as statut,
+    a.planif_id as intervention_liee, coalesce(nullif(trim(concat(s.prenom, ' ', s.nom)), ''), a.technicien, 'Le service commercial') as redacteur,
+    greatest(0, (now() at time zone 'Europe/Paris')::date - (a.created_at at time zone 'Europe/Paris')::date)::int as age,
+    coalesce(f.du, 0)::float as du_ttc, coalesce(f.nb, 0)::int as nb_dues, true as dicte, a.transcript
+  from app_devis a
+  left join clients c on c.client_ref = a.client_ref
+  left join planif p on p.planif_id = a.planif_id
+  left join salaries s on s.matricule = a.technicien
+  left join (select client_ref, sum(montant_ttc) as du, count(*) as nb from factures
+             where date_reglement is null and date_echeance < $1::date group by 1) f on f.client_ref = a.client_ref`;
 export type Perf = {
   b: { l: string; n: number; acc: number }[];
   y: { l: string; n: number; ht: number }[];
@@ -31,7 +48,7 @@ const vide = (): Perf => ({ b: TRANCHES.map((l) => ({ l, n: 0, acc: 0 })), y: IS
 export const CLE_ETAT = (id: string) => `devis:etat:${id}`;
 
 export async function getSuivi(): Promise<Suivi> {
-  const [rows, tranches, issues, gagnes, [misc], journal] = await Promise.all([
+  const [rows, dictes, tranches, issues, gagnes, [misc], journal] = await Promise.all([
     q<Omit<DevisOuvert, "s"> & { agence: string }>(
       `select d.devis_id, d.agence, d.client_ref, coalesce(c.nom, d.client_ref) as nom, c.ville, c.email, d.objet, d.montant_ht::float as montant_ht,
          d.date_demande::text as date_demande, d.date_envoi::text as date_envoi, d.origine, d.statut, d.intervention_liee,
@@ -45,6 +62,7 @@ export async function getSuivi(): Promise<Suivi> {
                   where date_reglement is null and date_echeance < $1::date group by 1) f on f.client_ref = d.client_ref
        where d.statut in ('a_envoyer', 'en_attente')
        order by d.montant_ht desc`, [AUJOURDHUI]),
+    q<Omit<DevisOuvert, "s"> & { agence: string; enseigne: string | null }>(`${APP_OUVERTS} order by a.created_at desc limit 100`, [AUJOURDHUI]),
     q<{ agence: string; b: number; n: number; acc: number }>(
       `select agence, case when date_envoi - date_demande <= 2 then 0 when date_envoi - date_demande <= 5 then 1
            when date_envoi - date_demande <= 10 then 2 when date_envoi - date_demande <= 20 then 3 else 4 end as b,
@@ -73,7 +91,8 @@ export async function getSuivi(): Promise<Suivi> {
   for (const g of gagnes) for (const p of both(g.agence)) { p.won.n += g.n; p.won.ht += g.ht; }
 
   return {
-    open: rows.map(({ agence, ...d }) => ({ ...d, s: SCOPE_OF[agence] ?? "IDF" })),
+    open: [...dictes.map(({ agence, enseigne: _e, ...d }) => ({ ...d, s: SCOPE_OF[agence] ?? "IDF" } as DevisOuvert)),
+      ...rows.map(({ agence, ...d }) => ({ ...d, s: SCOPE_OF[agence] ?? "IDF" }))],
     perf, journal, total: misc.total, maxAccept: misc.max_accept, depuis: misc.depuis,
     nInterv: misc.n_interv, nApp: misc.n_app, appHt: misc.app_ht, gagneDepuis: misc.gagne_depuis,
   };
@@ -81,10 +100,11 @@ export async function getSuivi(): Promise<Suivi> {
 
 /** One quote with everything Mistral needs to draft the cover note or the follow-up. */
 export async function devisPourBrouillon(devisId: string) {
-  const [d] = await q<{
+  type B = {
     devis_id: string; agence: string; client_ref: string; nom: string; enseigne: string | null; objet: string; montant_ht: number;
     date_demande: string; date_envoi: string | null; statut: string; origine: string; intervention_liee: string | null; redacteur: string; age: number;
-  }>(
+  };
+  const [d] = devisId.startsWith("APP-D-") ? await q<B>(`${APP_OUVERTS} where a.devis_id = $2`, [AUJOURDHUI, devisId]) : await q<B>(
     `select d.devis_id, d.agence, d.client_ref, coalesce(c.nom, d.client_ref) as nom, c.enseigne, d.objet, d.montant_ht::float as montant_ht,
        d.date_demande::text as date_demande, d.date_envoi::text as date_envoi, d.statut, d.origine, d.intervention_liee,
        coalesce(nullif(trim(concat(s.prenom, ' ', s.nom)), ''), 'Le service commercial') as redacteur,
