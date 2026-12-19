@@ -1,74 +1,92 @@
-# Kaoly Hackathon — Paris 2026
+# Brévane OS — Brévane 2.0
 
-> **⭐ Star this repo & clone it right now to get started:**
-> ```bash
-> git clone https://github.com/abhinxx/kaoly-hackathon-2026.git
-> cd kaoly-hackathon-2026
-> ```
-> **Please star this repository** so it stays pinned at the top of your GitHub, then **clone or fork it** as your team's workspace. All instructions, AI agent skills, English memos/interviews, and the full Brévane dataset (`data/`) are included right inside.
+> **Pitch :** le technicien dicte son intervention en français, Brévane facture le jour même et envoie le devis. La DAF récupère l'argent déjà gagné en un clic, et chaque camion reçoit enfin les pièces qui lui manquent. Le tout sur les vraies données Paris + Lyon, sans embaucher personne.
 
-> **Don't patch Brévane. Build Brévane 2.0.**
->
-> One messy 150-person French refrigeration company. Two years of operational chaos + a live upcoming schedule (Dec 1–5). Teams of 2 build from **`10:00` to `17:30 GMT+1`** to rebuild how a traditional European SMB runs, service for service.
-
-> **The Human North Star:** *"Picture a French technician who does not speak English and barely uses a computer, driving a van to fix commercial fridges. How do you build Version 2 of this company specifically for them?"*
-
----
-
-## Step-by-Step Reading Order (Start Here)
-
-New to Kaoly and Brévane? Follow this exact order from top to bottom (takes under 5 minutes):
-
-| Step | Open This File | What You Will Learn |
-|---:|---|---|
-| **1** | [`docs/01-context-and-mission.md`](./docs/01-context-and-mission.md) | Who Kaoly is, Brévane's Paris vs. Lyon split, and the court safeguard rule (**no hiring, no firing**). |
-| **2** | [`docs/02-what-you-can-build.md`](./docs/02-what-you-can-build.md) | **No tracks, no boxes.** Build anything for Brévane 2.0 or Kaoly; live external APIs are unlocked. |
-| **3** | [`data/context-en/documents/procedure_sauvegarde_2026-10.md`](./data/context-en/documents/procedure_sauvegarde_2026-10.md) | Read the English company memos & 15 staff interviews in [`data/context-en/`](./data/context-en/) first (zero French barrier). |
-| **4** | [`docs/03-data-room-guide.md`](./docs/03-data-room-guide.md) & [`data/SCHEMA.json`](./data/SCHEMA.json) | Exact map of all 20 raw French CSV/JSONL files, delimiters, French-to-English columns, and join keys. |
-| **5** | [`docs/04-rules-and-submission.md`](./docs/04-rules-and-submission.md) | Hard **online deployment rule (no localhost!)**, 5 BuilderBase submission items, and AI Orchestration Chart rules. |
-| **6** | [`docs/05-judging-and-scoring.md`](./docs/05-judging-and-scoring.md) & [`docs/06-resources-and-logistics.md`](./docs/06-resources-and-logistics.md) | How the AI verifier + human judges grade (`35 / 30 / 25 / 10`), schedule, prizes, and cloud hosting tips. |
-
----
-
-## What Each Folder Contains
-
-| Path | What Is Inside |
+| | |
 |---|---|
-| [`docs/`](./docs/01-context-and-mission.md) | 6 short English onboarding guides (`01` to `06`). |
-| [`data/`](./data/README.md) | **Hybrid Data Room:** 20 raw French CSV & JSONL company exports (incl. active Dec 1–5 schedule) + machine-readable [`data/SCHEMA.json`](./data/SCHEMA.json) + full English copies of all 13 memos & 15 interviews in `data/context-en/`. |
-| [`.agents/skills/`](./.agents/skills/brevane-domain-primer/SKILL.md) | 4 plug-and-play `SKILL.md` packs for AI coding agents (`brevane-domain-primer`, `brevane-data-explorer`, `cloud-deploy-fast`, `hackathon-demo-craft`). |
-| [`examples/load_data.py`](./examples/load_data.py) | Working zero-spoiler Python loader that handles Paris `,` CSVs, Lyon `;` + UTF-8 BOM CSVs, French comma decimals, and JSONL streams cleanly. |
-| [`scripts/check_submission.py`](./scripts/check_submission.py) | Pre-17:30 self-check verifying your hosted URL is live (not localhost) and your `README.md` has every required link & diagram. |
-| [`templates/`](./templates/CASE-STUDY-TEMPLATE.md) | Copy-and-fill submission `README.md` template + AI Agent Orchestration Chart examples. |
+| **Équipe** | **Thermos** |
+| **Builders** | [abestaev](https://github.com/abestaev) · _coéquipier·e à compléter_ |
+| **App en ligne (1 clic, sans login)** | **https://brevane-os-three.vercel.app** |
+| **App technicien (web)** | https://brevane-os-three.vercel.app/technicien · APK Android : https://brevane-os-three.vercel.app/brevane-tech.apk |
+| **Démo** | Parcours interactif : https://brevane-os-three.vercel.app/technicien (vidéo à ajouter) |
+| **Schéma d'orchestration IA** | Section 5 ci-dessous |
+
+> **Accès juges :** aucun login. Ouvrez l'URL, tout tourne en direct sur Postgres (données Brévane) + Mistral.
 
 ---
 
-## Fast AI Coding Agent Guide (Claude Code · Cursor · Codex · Antigravity)
+## 1. Le problème, et pour qui
 
-This repository is built so your coding agent catches on in **under 30 seconds** right after `git clone`:
+- **Utilisateurs :** le technicien frigoriste (45 ans, pas d'anglais, un téléphone), la DAF sous procédure de sauvegarde, la logistique.
+- **Ce que les données montrent** (`analysis/leaks.py`, 24 mois, Paris + Lyon recoupés) :
+  - **Lyon ne facture jamais 27 %** de ses interventions facturables (Paris : 2,7 %). La PDG dit pourtant : *« je suis sûre qu'on facture tout »*. Le papier facture à J+15, et la règle des 6 semaines efface le reste.
+  - **1,9 M€ de créances échues**, dont 873 k€ depuis plus de 90 jours. 734 factures échues n'ont jamais été relancées, avec une seule personne au recouvrement pour 2 sites.
+  - **23 % des dépannages finissent en « pièce à commander »**, alors que le kit camion date de 2019. 4 266 pièces ont manqué en 12 mois.
+  - Les devis envoyés en 2 jours sont acceptés à **42 %**, contre 24 % au-delà de 20 jours. Seuls 17 % partent en 2 jours.
+  - Le directeur de Lyon : *« deux fois moins de retours chez le client qu'à Paris »*. Les données : 21 % des deux côtés.
+- **Pourquoi pas un dashboard de plus :** la PDG le dit, *« je ne veux pas d'un outil que personne n'ouvre »*. Chaque rôle a donc une seule action à faire, et l'IA fait le reste.
 
-1. **Auto-loaded instructions:** [`AGENTS.md`](./AGENTS.md) and [`CLAUDE.md`](./CLAUDE.md) sit right in the repo root, and all 4 skills live in `.agents/skills/`.
-2. **Optional 1-command mirror** (if your harness looks inside `.claude/skills/` or `.gemini/skills/`):
-   ```bash
-   mkdir -p .claude/skills .gemini/skills && cp -R .agents/skills/* .claude/skills/ && cp -R .agents/skills/* .gemini/skills/
-   ```
-3. **First command to give your agent:**
-   > *"Read `AGENTS.md` and `data/SCHEMA.json`, run `python3 examples/load_data.py` to verify data loading, skim `data/context-en/`, and help us pick one high-leverage Brévane 2.0 product we can deploy live to the cloud within Hour 2."*
+## 2. Ce qu'on a construit
 
----
+1. **Trésorerie d'abord** (`/recouvrement`) : factures Sage + EBP unifiées, clients classés par montant × ancienneté, enseignes regroupées. Mistral rédige la relance à partir des vraies factures. La validation l'enregistre au journal et incrémente le compteur de relances en base.
+2. **Le technicien dicte, Brévane facture** (app Android + web) : il voit sa tournée du 1er au 5 déc. (urgence, contrat, pièce attendue, itinéraire Google Maps), puis dicte son compte rendu.
+   - **Voxtral** transcrit le français parlé.
+   - **Mistral Medium** extrait seulement les pièces (catalogue de la marque de l'équipement) et la durée.
+   - **Les prix sont calculés par les règles Brévane**, jamais par l'IA : grille 2026 Paris/Lyon, Essentiel/Confort/Premium, retour jamais refacturé, demi-heure entamée.
+   - La garantie fabricant est détectée automatiquement. Un tap → facture et devis en base, visibles dans `/terrain`.
+3. **Kit camion 2027** (`/kit`) : chaque camion reçoit les pièces dont son technicien a manqué. L'allocation est optimisée sous le plafond de 10 k€ fixé par l'administratrice : **981 retours évités par an et 1 700 h de technicien libérées.**
 
-## Event Snapshot & 5 Submission Items (Submission Closes at `17:30 GMT+1`)
+## 3. Tester en 60 secondes
 
-- **When & Where:** Saturday, **19 December 2026** · `09:00–21:00 GMT+1` (Build: `10:00–17:30`) · **Albert School**, 18 Rue de Paradis, 75010 Paris ([Luma](https://luma.com/2iwa7ioo))
-- **Format & Prizes:** Teams of 2 · 1 Open Arena · **1st:** Flights to San Francisco (team) · **2nd:** Mac mini each · **3rd:** €300 cash each
-- **Hard Rule #1 (Online Only):** Judges never clone repos to run `npm run dev` or local Python servers. **Localhost-only apps are disqualified.**
-- **Submit 5 items on [BuilderBase](https://builderbase.com/event/kaoly-hackathon) before `17:30 GMT+1`:**
-  1. **Team Name**
-  2. **Public GitHub Repo URL** (your fork/repo with live URL, demo link, and chart in `README.md`)
-  3. **Live Frontend / Hosted App URL** (1-click testable online, no login wall)
-  4. **Demo Link** (any format: screen video, AI video, screenshots, slides, or interactive walkthrough)
-  5. **AI Agent Orchestration Chart** (visual Mermaid/SVG/PNG showing how you researched, built, and orchestrated AI — uploaded on BuilderBase + embedded in GitHub)
+1. Ouvrez https://brevane-os-three.vercel.app/technicien → **Mathieu Chevalier** → **Le Saigon Bis 8** → **Écrire plutôt** (ou micro).
+   Texte à taper : *« J'ai posé l'électrovanne reçue, une heure sur place. Le compresseur fait un bruit anormal, il faut un devis pour le changer. »*
+2. Observez la facture : **contrat Essentiel**, donc déplacement et main-d'œuvre du retour inclus, pièce facturée au prix catalogue. Le devis « Réparation lourde » arrive en plus. Validez.
+3. Ouvrez `/terrain` : la facture et le devis sont là, avec la dictée. Puis `/recouvrement` → **Préparer la relance** sur le premier client.
 
----
+## 4. Valeur business
 
-*100% synthetic data: Brévane Froid & Cuisine and every person, company, SIRET, phone number, and email inside `data/` are fictional. Never contact anyone listed in the data.*
+| Levier | Effet | Source |
+|---|---|---|
+| Facturation J+0 à Lyon (fin du papier) | ~226 k€/an d'interventions qui ne sont plus perdues | `analysis/leaks.py` |
+| Relances priorisées + rédigées par l'IA | 1,9 M€ échus à encaisser, la trésorerie dont la sauvegarde a besoin au S1 | `/recouvrement` |
+| Devis en < 2 jours | +18 pts de taux d'acceptation | `analysis/leaks.py` |
+| Kit par camion (≤ 10 k€) | 981 retours/an évités, 1 700 h libérées | `/kit` |
+
+Le tout sans embauche ni licenciement, et sous le plafond de 10 k€ d'investissement. Le modèle se généralise à toute PME de service terrain : intervention → facture → encaissement.
+
+## 5. Schéma d'orchestration IA
+
+```mermaid
+flowchart TD
+    subgraph D["1 · Diagnostic (Claude Code)"]
+        RAW["Data room Brévane<br/>20 CSV/JSONL FR + 28 mémos/entretiens"] --> AN["Script pandas analysis/leaks.py<br/>recoupe interventions × factures × contrats × devis"]
+        AN --> V["Vérification humaine<br/>bug NaN corrigé, faux positifs pièces écartés"]
+        V --> PICK["Choix : trésorerie, facture vocale, kit camion"]
+    end
+    subgraph B["2 · Build en parallèle"]
+        PICK --> SPEC["Contrat d'API figé<br/>(5 endpoints)"]
+        SPEC --> A1["Claude Code (principal)<br/>ingestion Postgres + API Next.js + back-office"]
+        SPEC --> A2["Sous-agent Claude<br/>app Expo React Native + APK Android"]
+    end
+    subgraph R["3 · Runtime"]
+        TECH["Technicien (voix FR)"] --> VOX["Mistral Voxtral<br/>transcription"]
+        VOX --> MED["Mistral Medium<br/>extraction JSON pièces/durée"]
+        MED --> RULES["Règles Brévane en code<br/>grille 2026 + contrats + garanties"]
+        RULES --> PG[("Neon Postgres<br/>Paris + Lyon unifiés")]
+        DAF["DAF"] --> REL["Mistral Medium<br/>relance depuis vraies factures"] --> PG
+    end
+    A1 --> QA["QA : curl de chaque endpoint + parcours complet<br/>dans le navigateur sur l'URL de prod"]
+    A2 --> QA
+    QA --> DEP["Vercel (prod) + APK"]
+```
+
+- **Modèles et rôles :** Claude (Opus) pour l'analyse, l'architecture et le code. Un sous-agent Claude a construit l'app mobile en parallèle sur un contrat d'API figé. Mistral Voxtral (STT français) et Mistral Medium (extraction JSON) tournent en production.
+- **Garde-fous :** le LLM n'invente jamais un prix. Il choisit des refs dans une liste fermée, et les montants viennent du code (`web/src/lib/tarifs.ts`). Les chiffres affichés sont des requêtes SQL en direct.
+- **Vérification :** chaque chiffre du diagnostic a été recoupé (un bug de NaN gonflait la surfacturation, une piste « pièces non facturées » à 1,2 M€ s'est révélée fausse à 24 k€ et a été écartée). Chaque endpoint a été testé en prod, puis le parcours complet a été déroulé dans le navigateur.
+
+## 6. Architecture et crédits
+
+- **Infra :** Next.js 16 (App Router) sur Vercel + Neon Postgres (eu-central) · app Expo / React Native (APK Android + export web servi sous `/tech`).
+- **APIs externes :** Mistral (Voxtral, Medium) · api-adresse.data.gouv.fr (géocodage des clients de la tournée) · Google Maps (navigation).
+- **Repo :** `scripts/ingest.py` (chargement Paris/Lyon) · `analysis/leaks.py` (diagnostic) · `web/` (API + back-office) · `mobile/` (app technicien).
+- Brief original du hackathon : [`docs/00-hackathon-brief.md`](docs/00-hackathon-brief.md). Données 100 % synthétiques.

@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Brévane Tech",
+    "slug": "brevane-tech",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "fr.brevane.tech"
+    },
+    "android": {
+      "package": "fr.brevane.tech",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B4F8A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Brévane Tech",
+      "lang": "fr"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Brévane Tech utilise le micro pour enregistrer votre compte rendu d'intervention."
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/tech"
+    }
+  }
+}
