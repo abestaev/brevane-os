@@ -124,7 +124,7 @@ export default function SuiviDevis({ data }: { data: Suivi }) {
     hist.push({ d: jm(q.date_demande), t: q.dicte ? `Devis dicté par ${q.redacteur}${q.intervention_liee ? ` pendant l’intervention ${q.intervention_liee}` : " dans l’appli commerciale"}`
       : q.intervention_liee ? `Demande issue de l’intervention ${q.intervention_liee}` : ORIGINE[q.origine] ?? "Demande reçue" });
     if (q.date_envoi) hist.push({ d: jm(q.date_envoi), t: `Devis envoyé par ${q.redacteur}` });
-    if (je) hist.push({ d: jm(je.created_at), t: je.etat === "envoye" ? "Envoi validé dans Thermos" : je.etat === "relance" ? "Relance validée dans Thermos" : je.etat === "gagne" ? "Marqué comme gagné" : `Marqué comme perdu${je.note ? ` : ${je.note.toLowerCase()}` : ""}` });
+    if (je) hist.push({ d: jm(je.created_at), t: je.etat === "envoye" ? "Envoi validé dans Brévane OS" : je.etat === "relance" ? "Relance validée dans Brévane OS" : je.etat === "gagne" ? "Marqué comme gagné" : `Marqué comme perdu${je.note ? ` : ${je.note.toLowerCase()}` : ""}` });
     else if (q.date_envoi) hist.push({ d: "—", t: "Aucune relance enregistrée" });
   }
   const draftTxt = q ? txt[q.devis_id] : undefined;

@@ -21,7 +21,7 @@ export function Sidebar({ badges }: { badges: Badges }) {
             <defs><linearGradient id="th-k" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#6E9BC3" /><stop offset="1" stopColor="#D4862F" /></linearGradient></defs>
             <circle cx="11" cy="11" r="8.5" fill="none" stroke="url(#th-k)" strokeWidth="3" /><circle cx="11" cy="11" r="2.6" fill="#18181B" />
           </svg>
-          {!mini && <strong style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>Thermos</strong>}
+          {!mini && <strong style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>Brévane OS</strong>}
         </Link>
         <button className="th-icobtn th-collapse" onClick={() => setMini(!mini)} aria-label={mini ? "Déplier la barre latérale" : "Replier la barre latérale"} aria-expanded={!mini}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>

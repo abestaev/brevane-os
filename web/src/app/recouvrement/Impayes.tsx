@@ -100,7 +100,7 @@ export default function Impayes({ comptes, orphelines, relances, acts, site0, re
     + `Total échu : ${eur(tot.v + orph.ttc)} TTC, ${int(tot.n)} comptes`
     + (orph.nb ? `, dont ${eur(orph.ttc)} sur ${int(orph.nb)} facture${pl(orph.nb)} sans compte client rattaché.` : ".");
   const side = tab === "sui"
-    ? `${int(relScope.length)} relance${pl(relScope.length)} validée${pl(relScope.length)} dans Thermos pour ${eur(relScope.reduce((x, r) => x + r.mt, 0))} (${SCOPE[site]}). Les promesses et les décisions que vous notez s’ajoutent ici. Rien n’est contrôlé automatiquement : la date indique quand vérifier le paiement.`
+    ? `${int(relScope.length)} relance${pl(relScope.length)} validée${pl(relScope.length)} dans Brévane OS pour ${eur(relScope.reduce((x, r) => x + r.mt, 0))} (${SCOPE[site]}). Les promesses et les décisions que vous notez s’ajoutent ici. Rien n’est contrôlé automatiquement : la date indique quand vérifier le paiement.`
     : tab === "seq" ? "Confier une étape l’inscrit au journal partagé. Je rédige les brouillons de cette étape à partir des factures réelles ; chaque relance reste validée par vous, et aucun e-mail ne part (contacts fictifs)."
     : "Choisissez un compte pour voir ses factures et la relance préparée.";
 
@@ -199,7 +199,7 @@ export default function Impayes({ comptes, orphelines, relances, acts, site0, re
                   <span style={{ display: "flex", flexDirection: "column", gap: 1 }}><span className="n" style={{ fontSize: 12 }}>{id}</span>
                     <span style={{ fontSize: 11.5, color: "#686762" }}>{int(retard)} j de retard · {rel} relance{pl(rel)}</span></span><span className="n">{eur(ttc)}</span></div>))}
               {a.k > a.f.length && <span style={{ fontSize: 12, color: "#686762", paddingTop: 6 }}>et {int(a.k - a.f.length)} autre{a.k - a.f.length > 1 ? "s factures" : " facture"}</span>}
-              {a.rel && <span style={{ fontSize: 12, color: "#2F5C80", paddingTop: 6 }}>Dernière relance validée dans Thermos le {dateFr(a.rel)}.</span>}
+              {a.rel && <span style={{ fontSize: 12, color: "#2F5C80", paddingTop: 6 }}>Dernière relance validée dans Brévane OS le {dateFr(a.rel)}.</span>}
             </div>
             {a.st === 4 && <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div role="group" aria-label="Décision" style={{ display: "flex", gap: 2, padding: 3, borderRadius: 8, background: "#E8E7E2" }}>

@@ -9,7 +9,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Thermos · Brévane OS",
+  title: "Brévane OS",
   description: "Le système d'exploitation de Brévane 2.0 : trésorerie, terrain et kit camion, sur les vraies données Paris + Lyon.",
 };
 export const dynamic = "force-dynamic";

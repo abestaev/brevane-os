@@ -201,7 +201,7 @@ export default function Finance({ fin, leaks, app, kit }: Props) {
             {isData && <button className="th-btn p" onClick={() => go("dec")} style={{ alignSelf: "flex-start" }}>Revenir à ce qui vous attend · {nAct}</button>}
           </div>}
           <div style={{ marginTop: "auto", paddingTop: 16, borderTop: line, display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, color: "#71706B" }}>Relancé depuis Thermos</span><span className="n" style={{ fontSize: 20 }}>{eur(fin.rel.montant)}</span>
+            <span style={{ fontSize: 12, color: "#71706B" }}>Relancé depuis Brévane OS</span><span className="n" style={{ fontSize: 20 }}>{eur(fin.rel.montant)}</span>
             <span style={{ fontSize: 12, color: "#A3A29C" }}>{int(fin.rel.n)} relance{fin.rel.n > 1 ? "s" : ""} validée{fin.rel.n > 1 ? "s" : ""} au journal.</span></div>
         </aside>
       </div>

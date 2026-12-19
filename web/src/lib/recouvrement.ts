@@ -54,7 +54,7 @@ export async function facturesDues(client_ref: string) {
     [client_ref, AUJOURDHUI]);
 }
 
-// ── Planche « Impayés » (Thermos) ──────────────────────────────────────────────────────────────────────────────
+// ── Planche « Impayés » (Brévane OS) ──────────────────────────────────────────────────────────────────────────────
 export type Compte = {
   c: string; n: string; v: string | null; s: "IDF" | "LYO"; email: string | null;
   d: number; k: number; r: number; st: number; nums: string;

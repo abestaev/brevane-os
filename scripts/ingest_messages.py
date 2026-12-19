@@ -1,4 +1,4 @@
-"""Courriels des boîtes communes (planche « Messages » de Thermos), en complément de scripts/ingest.py.
+"""Courriels des boîtes communes (planche « Messages » de Brévane OS), en complément de scripts/ingest.py.
 
 Usage : python3 scripts/ingest_messages.py   (DATABASE_URL lu dans l'environnement, sinon dans web/.env.local)
 

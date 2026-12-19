@@ -109,7 +109,7 @@ export async function getFiche(ref: string): Promise<Fiche | null> {
   }
   for (const r of rel) {
     const l1 = (r.message ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
-    ev.push({ id: `rl:${r.id}`, ts: r.ts, k: "Relance", t: `Relance validée dans Thermos · ${pl(r.nb, "facture")}`, s: [r.canal, l1.slice(0, 160)].filter(Boolean).join(" · "), m: eur(r.ttc) });
+    ev.push({ id: `rl:${r.id}`, ts: r.ts, k: "Relance", t: `Relance validée dans Brévane OS · ${pl(r.nb, "facture")}`, s: [r.canal, l1.slice(0, 160)].filter(Boolean).join(" · "), m: eur(r.ttc) });
   }
   for (const d of devis) {
     const par = d.redacteur ? ` · rédigé par ${d.redacteur}` : "";
@@ -127,7 +127,7 @@ export async function getFiche(ref: string): Promise<Fiche | null> {
   for (const a of appD)
     ev.push({ id: `ad:${a.devis_id}`, ts: a.ts, k: "Terrain", t: `Devis ${a.devis_id} dicté sur le terrain`, s: [a.objet, a.tech, "appli terrain"].filter(Boolean).join(" · "), m: `${eur(a.ht)} HT` });
   for (const [cle, n] of Object.entries(notes))
-    if (n.note) ev.push({ id: cle, ts: n.created_at.replace(" ", "T").slice(0, 19), k: "Note", t: n.note, s: "Note ajoutée dans Thermos", m: "", cle });
+    if (n.note) ev.push({ id: cle, ts: n.created_at.replace(" ", "T").slice(0, 19), k: "Note", t: n.note, s: "Note ajoutée dans Brévane OS", m: "", cle });
   ev.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0));
 
   // Indicators
