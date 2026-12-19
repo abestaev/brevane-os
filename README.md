@@ -33,7 +33,7 @@
    - **Voxtral** transcrit le français parlé.
    - **Mistral Medium** extrait seulement les pièces (catalogue de la marque de l'équipement) et la durée.
    - **Les prix sont calculés par les règles Brévane**, jamais par l'IA : grille 2026 Paris/Lyon, Essentiel/Confort/Premium, retour jamais refacturé, demi-heure entamée.
-   - La garantie fabricant est détectée automatiquement. Un tap → facture et devis en base, visibles dans `/terrain`.
+   - La garantie fabricant est détectée automatiquement. Un tap → facture et devis en base, visibles dans `/terrain?tab=live` (Interventions → Terrain en direct).
 3. **Kit camion 2027** (`/kit`) : chaque camion reçoit les pièces dont son technicien a manqué. L'allocation est optimisée sous le plafond de 10 k€ fixé par l'administratrice : **981 retours évités par an et 1 700 h de technicien libérées.**
 
 ## 3. Tester en 60 secondes
@@ -41,7 +41,7 @@
 1. Ouvrez https://brevane-os-three.vercel.app/technicien → **Mathieu Chevalier** → **Le Saigon Bis 8** → **Écrire plutôt** (ou micro).
    Texte à taper : *« J'ai posé l'électrovanne reçue, une heure sur place. Le compresseur fait un bruit anormal, il faut un devis pour le changer. »*
 2. Observez la facture : **contrat Essentiel**, donc déplacement et main-d'œuvre du retour inclus, pièce facturée au prix catalogue. Le devis « Réparation lourde » arrive en plus. Validez.
-3. Ouvrez `/terrain` : la facture et le devis sont là, avec la dictée. Puis `/recouvrement` → **Préparer la relance** sur le premier client.
+3. Ouvrez https://brevane-os-three.vercel.app/terrain?tab=live (Interventions → **Terrain en direct**) : la facture et le devis sont là, avec la dictée. Puis `/recouvrement` → **Préparer la relance** sur le premier client.
 
 ## 4. Valeur business
 
