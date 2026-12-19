@@ -1,5 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -7,10 +18,74 @@ import {
   useAudioRecorder,
 } from 'expo-audio';
 import { Job, sendVoice, Technicien, VoiceInput, VoiceResponse } from '../api';
-import { Btn, C, ErrorBox, Header, Loading, T } from '../ui';
-import { equipementTexte, JobBadges, openMaps } from './TourneeScreen';
+import { Btn, C, Card, Chip, CircleBtn, ErrorBox, Icon, Loading, Row, T } from '../ui';
+import { hasCoords, openMaps } from './TourneeScreen';
 
 type Phase = 'idle' | 'recording' | 'sending' | 'text';
+
+const BARS = [0.35, 0.6, 0.45, 0.85, 0.55, 1, 0.7, 0.9, 0.5, 0.75, 0.4, 0.6, 0.3];
+
+/** Barres animées pendant l'enregistrement (décor : ne mesure pas le niveau sonore). */
+function Wave() {
+  const anims = useRef(BARS.map(() => new Animated.Value(0.4))).current;
+  useEffect(() => {
+    let loops: Animated.CompositeAnimation[] = [];
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (!alive || reduce) return;
+        loops = anims.map((v, i) =>
+          Animated.loop(
+            Animated.sequence([
+              Animated.timing(v, {
+                toValue: 1,
+                duration: 380 + (i % 4) * 90,
+                easing: Easing.inOut(Easing.quad),
+                useNativeDriver: true,
+              }),
+              Animated.timing(v, {
+                toValue: 0.4,
+                duration: 380 + (i % 3) * 110,
+                easing: Easing.inOut(Easing.quad),
+                useNativeDriver: true,
+              }),
+            ])
+          )
+        );
+        loops.forEach((l) => l.start());
+      });
+    return () => {
+      alive = false;
+      loops.forEach((l) => l.stop());
+    };
+  }, [anims]);
+  return (
+    <View style={st.wave} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {BARS.map((h, i) => (
+        <Animated.View
+          key={i}
+          style={[st.bar, { height: 64 * h, transform: [{ scaleY: anims[i] }] }]}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Mentions({ left }: { left?: boolean }) {
+  return (
+    <View style={{ alignItems: left ? 'flex-start' : 'center', gap: 10 }}>
+      <Text style={[T.caption, { fontWeight: '500' }, left ? { marginLeft: 16 } : null]}>À mentionner</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {['Travaux', 'Pièces', 'Temps passé'].map((m) => (
+          <View key={m} style={st.mention}>
+            <Text style={st.mentionText}>{m}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export default function JobScreen({
   tech,
@@ -95,167 +170,265 @@ export default function JobScreen({
 
   const mm = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-  return (
-    <View style={{ flex: 1 }}>
-      <Header
-        title={job.client_nom}
-        subtitle={`${job.creneau} · ${job.type_label}`}
-        onBack={phase === 'recording' || phase === 'sending' ? undefined : onBack}
-        backLabel="← Ma tournée"
-      />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={st.card}>
-          <Text style={T.sub}>
-            {job.adresse}
-            {job.ville ? `, ${job.ville}` : ''}
-          </Text>
-          <Text style={[T.body, { marginTop: 6, fontWeight: '700' }]}>{equipementTexte(job)}</Text>
-          {job.equipement?.modele ? (
-            <Text style={T.sub}>Modèle : {job.equipement.modele}</Text>
-          ) : null}
-          <JobBadges job={job} />
-          {job.notes_dispatch ? (
-            <View style={st.notes}>
-              <Text style={st.notesTitle}>Message du bureau</Text>
-              <Text style={T.body}>{job.notes_dispatch}</Text>
-            </View>
-          ) : null}
-          {typeof job.lat === 'number' && typeof job.lon === 'number' && phase === 'idle' ? (
-            <Btn
-              label="Y aller"
-              variant="secondary"
-              small
-              onPress={() => openMaps([{ lat: job.lat as number, lon: job.lon as number }])}
-              style={{ marginTop: 12 }}
-            />
-          ) : null}
+  // ---- Dictée en cours : écran dédié, presque vide ----
+  if (phase === 'recording') {
+    return (
+      <View style={st.recRoot}>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={[T.headline, { textAlign: 'center' }]}>{job.client_nom}</Text>
+          <Text style={[T.sub, { marginTop: 2 }]}>Compte rendu vocal</Text>
         </View>
 
-        {error ? (
-          <ErrorBox
-            message={error}
-            onRetry={lastInput.current ? () => send(lastInput.current as VoiceInput) : undefined}
-          />
-        ) : null}
-
-        {phase === 'sending' ? (
-          <Loading
-            label={
-              lastInput.current?.kind === 'text'
-                ? 'Préparation de la facture en cours…'
-                : 'Transcription en cours…'
-            }
-          />
-        ) : null}
-
-        {phase === 'idle' || phase === 'recording' ? (
-          <View style={{ alignItems: 'center', marginTop: 10 }}>
-            <Text style={[T.body, { textAlign: 'center', marginBottom: 16 }]}>
-              {phase === 'recording'
-                ? 'Je vous écoute… Dites ce que vous avez fait, les pièces et le temps passé.'
-                : "À la fin de l'intervention, racontez ce que vous avez fait."}
+        <View style={{ alignItems: 'center', gap: 28 }}>
+          <View style={{ alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View style={st.recDot} />
+              <Text style={[T.caption, { color: C.red }]}>Enregistrement</Text>
+            </View>
+            <Text style={st.timer} accessibilityLabel={`${seconds} secondes`}>
+              {mm}
             </Text>
-            <Pressable
-              onPress={phase === 'recording' ? stop : start}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                st.mic,
-                { backgroundColor: phase === 'recording' ? C.red : C.primary },
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Text style={st.micIcon}>{phase === 'recording' ? '■' : '🎤'}</Text>
-              <Text style={st.micText}>
-                {phase === 'recording' ? `Terminer\n${mm}` : 'Appuyer\npour parler'}
-              </Text>
-            </Pressable>
-            {phase === 'idle' ? (
-              <Btn
-                label="✏️ Écrire plutôt"
-                variant="secondary"
-                onPress={() => {
-                  setError(null);
-                  setPhase('text');
-                }}
-                style={{ marginTop: 24, alignSelf: 'stretch' }}
-              />
-            ) : null}
+            <Text style={[T.sub, { fontSize: 17, lineHeight: 22 }]}>Je vous écoute</Text>
           </View>
-        ) : null}
+          <Wave />
+          <Mentions />
+        </View>
 
-        {phase === 'text' ? (
-          <View>
-            <Text style={[T.body, { marginBottom: 8 }]}>
-              Écrivez ce que vous avez fait (pièces, temps passé, résultat) :
-            </Text>
+        <View style={{ alignItems: 'center', gap: 10 }}>
+          <Pressable
+            onPress={stop}
+            accessibilityRole="button"
+            accessibilityLabel="Terminer l'enregistrement"
+            style={({ pressed }) => [st.stop, pressed && { transform: [{ scale: 0.95 }] }]}
+          >
+            <View style={st.stopSquare} />
+          </Pressable>
+          <Text style={[T.sub, { fontWeight: '600', color: C.text }]}>Terminer</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (phase === 'sending') {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <Loading
+          label={
+            lastInput.current?.kind === 'text'
+              ? 'Préparation de la facture en cours…'
+              : 'Transcription en cours…'
+          }
+        />
+      </View>
+    );
+  }
+
+  // ---- Saisie au clavier ----
+  if (phase === 'text') {
+    return (
+      <View style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+          <View style={{ alignSelf: 'flex-start' }}>
+            <CircleBtn
+              label="Retour à l'intervention"
+              onPress={() => {
+                setError(null);
+                setPhase('idle');
+              }}
+            />
+          </View>
+          <Text style={[T.caption, { color: C.primary, marginTop: 16 }]}>{job.client_nom}</Text>
+          <Text style={[T.largeTitle, { marginTop: 4, marginBottom: 20 }]} accessibilityRole="header">
+            Compte rendu
+          </Text>
+          {error ? (
+            <ErrorBox
+              message={error}
+              onRetry={lastInput.current ? () => send(lastInput.current as VoiceInput) : undefined}
+            />
+          ) : null}
+          <Card style={{ borderRadius: 20, padding: 16 }}>
+            <Text style={T.caption}>Ce que vous avez fait</Text>
             <TextInput
               value={text}
               onChangeText={setText}
               multiline
               autoFocus={Platform.OS !== 'web'}
-              style={st.input}
+              style={[st.input, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
+              accessibilityLabel="Ce que vous avez fait"
               placeholder="Ex. : remplacé le ventilateur, 1 h 30 sur place, tout refroidit."
-              placeholderTextColor="#6B7785"
+              placeholderTextColor="#8E8E93"
             />
-            <Btn
-              label="Envoyer"
-              disabled={text.trim().length < 3}
-              onPress={() => send({ kind: 'text', text: text.trim() })}
-            />
-            <Btn
-              label="🎤 Parler plutôt"
-              variant="secondary"
-              onPress={() => {
-                setError(null);
-                setPhase('idle');
-              }}
-              style={{ marginTop: 12 }}
+          </Card>
+          <View style={{ marginTop: 16 }}>
+            <Mentions left />
+          </View>
+        </ScrollView>
+        <View style={st.bottom}>
+          <Btn
+            label="Envoyer"
+            disabled={text.trim().length < 3}
+            onPress={() => send({ kind: 'text', text: text.trim() })}
+          />
+          <Btn
+            label="Dicter plutôt"
+            variant="plain"
+            onPress={() => {
+              setError(null);
+              setPhase('idle');
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  // ---- Fiche intervention ----
+  const eq = job.equipement;
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={st.content}>
+        <View style={{ alignSelf: 'flex-start' }}>
+          <CircleBtn label="Retour à la tournée" onPress={onBack} />
+        </View>
+
+        <View style={st.metaRow}>
+          <Text style={[T.caption, { color: C.primary }]}>
+            {job.creneau} · {job.type_label}
+          </Text>
+          {job.priorite === 'P1' ? <Chip label="Urgent" tone="red" /> : null}
+        </View>
+        <Text style={st.title} accessibilityRole="header">
+          {job.client_nom}
+        </Text>
+        <Text style={[T.sub, { marginTop: 6 }]}>
+          {job.adresse}
+          {job.ville ? `, ${job.ville}` : ''}
+        </Text>
+
+        {error ? (
+          <View style={{ marginTop: 20 }}>
+            <ErrorBox
+              message={error}
+              onRetry={lastInput.current ? () => send(lastInput.current as VoiceInput) : undefined}
             />
           </View>
         ) : null}
+
+        {hasCoords(job) ? (
+          <Pressable
+            onPress={() => openMaps([{ lat: job.lat as number, lon: job.lon as number }])}
+            accessibilityRole="button"
+            style={({ pressed }) => [st.tile, pressed && { opacity: 0.6 }]}
+          >
+            <Icon name="nav" size={18} color={C.primary} />
+            <Text style={st.tileText}>Itinéraire</Text>
+          </Pressable>
+        ) : null}
+
+        <Card style={{ borderRadius: 20, paddingLeft: 16, marginTop: 20 }}>
+          <Row first label="Équipement" value={eq ? eq.type : 'Non renseigné'} />
+          {eq?.marque ? <Row label="Marque" value={eq.marque} /> : null}
+          {eq?.modele ? <Row label="Modèle" value={eq.modele} /> : null}
+          <Row
+            label="Contrat"
+            value={job.contrat ? job.contrat.formule : 'Hors contrat'}
+            valueColor={job.contrat ? C.green : undefined}
+          />
+          <Row
+            label="Statut"
+            value={
+              job.statut === 'en_cours'
+                ? 'En cours'
+                : job.statut === 'en_attente_piece'
+                ? `Attente pièce${job.piece_attendue ? ' : ' + job.piece_attendue : ''}`
+                : job.statut_label || 'Prévue'
+            }
+          />
+        </Card>
+
+        {job.notes_dispatch ? (
+          <Card style={{ borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, marginTop: 12 }}>
+            <Text style={T.caption}>Message du bureau</Text>
+            <Text style={[T.body, { marginTop: 4 }]}>{job.notes_dispatch}</Text>
+          </Card>
+        ) : null}
       </ScrollView>
+
+      <View style={st.bottom}>
+        <Btn label="Dicter le compte rendu" icon="mic" onPress={start} />
+        <Btn
+          label="Écrire plutôt"
+          variant="plain"
+          onPress={() => {
+            setError(null);
+            setPhase('text');
+          }}
+        />
+      </View>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  card: {
+  content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, minHeight: 26 },
+  title: { marginTop: 6, fontSize: 30, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6, color: C.text },
+  tile: {
+    marginTop: 20,
+    height: 56,
+    borderRadius: 18,
     backgroundColor: C.card,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 2,
-    borderColor: C.border,
-  },
-  notes: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: C.orangeBg,
-    borderRadius: 10,
-    borderLeftWidth: 6,
-    borderLeftColor: C.orange,
-  },
-  notesTitle: { fontSize: 16, fontWeight: '800', color: C.orange, marginBottom: 4 },
-  mic: {
-    width: 220,
-    height: 220,
-    borderRadius: 110,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 6,
+    gap: 8,
   },
-  micIcon: { fontSize: 56, color: '#FFFFFF' },
-  micText: { fontSize: 22, fontWeight: '900', color: '#FFFFFF', textAlign: 'center', marginTop: 6 },
+  tileText: { fontSize: 16, fontWeight: '600', color: C.primary },
+  bottom: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 4 },
   input: {
-    minHeight: 160,
-    borderWidth: 2,
-    borderColor: C.border,
-    borderRadius: 12,
-    backgroundColor: C.card,
-    fontSize: 19,
-    padding: 12,
-    marginBottom: 14,
-    textAlignVertical: 'top',
+    minHeight: 190,
+    marginTop: 6,
+    padding: 0,
+    fontSize: 17,
+    lineHeight: 24,
     color: C.text,
+    textAlignVertical: 'top',
   },
+  recRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    paddingTop: 40,
+    paddingBottom: 32,
+  },
+  recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.rec },
+  timer: {
+    fontSize: 84,
+    lineHeight: 92,
+    fontWeight: '300',
+    letterSpacing: -2.5,
+    color: C.text,
+    fontVariant: ['tabular-nums'],
+    marginTop: 4,
+  },
+  wave: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  bar: { width: 3, borderRadius: 2, backgroundColor: C.primary },
+  mention: { backgroundColor: C.card, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 7 },
+  mentionText: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.text },
+  stop: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: C.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
+  },
+  stopSquare: { width: 30, height: 30, borderRadius: 8, backgroundColor: C.rec },
 });

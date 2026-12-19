@@ -53,3 +53,18 @@ export async function saveTech(tech: object | null): Promise<void> {
     else await AsyncStorage.removeItem(KEY_TECH);
   } catch {}
 }
+
+// ---- Code PIN (verrou local de l'appareil, un code par technicien) ----
+const pinKey = (matricule: string) => `brevane.pin.${matricule}`;
+
+export async function loadPin(matricule: string): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(pinKey(matricule));
+  } catch {
+    return null;
+  }
+}
+
+export async function savePin(matricule: string, pin: string): Promise<void> {
+  await AsyncStorage.setItem(pinKey(matricule), pin);
+}

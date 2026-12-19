@@ -12,11 +12,10 @@ import {
   Technicien,
   VoiceResponse,
 } from '../api';
-import { Badge, Btn, C, ErrorBox, T } from '../ui';
-import { Header } from '../ui';
+import { Btn, C, Card, CircleBtn, ErrorBox, Icon, T } from '../ui';
 
-const RESULTATS: Record<string, { label: string; color: string; bg: string }> = {
-  resolu: { label: 'Panne réglée', color: C.green, bg: C.greenBg },
+const RESULTATS: Record<string, { label: string; color: string; bg: string; ok?: boolean }> = {
+  resolu: { label: 'Panne réglée', color: C.green, bg: C.greenBg, ok: true },
   piece_a_commander: { label: 'Pièce à commander', color: C.orange, bg: C.orangeBg },
   devis_a_faire: { label: 'Devis à faire', color: C.orange, bg: C.orangeBg },
   non_resolu: { label: 'Pas encore réglé', color: C.red, bg: C.redBg },
@@ -36,69 +35,88 @@ function Lignes({
   onChange: (lignes: Ligne[]) => void;
 }) {
   const step = (l: Ligne) => (Number.isInteger(l.quantite) ? 1 : 0.5);
+  const setQte = (i: number, q: number) =>
+    onChange(doc.lignes.map((x, j) => (j === i ? { ...x, quantite: q } : x)));
   return (
-    <View>
-      {doc.lignes.map((l, i) => (
-        <View key={i} style={st.line}>
-          <Text style={st.lineLabel}>{l.libelle}</Text>
-          <View style={st.lineRow}>
+    <>
+      <Card style={{ borderRadius: 20, paddingLeft: 16 }}>
+        {doc.lignes.length === 0 ? (
+          <Text style={[T.sub, { paddingVertical: 14, paddingRight: 16 }]}>Aucune ligne.</Text>
+        ) : null}
+        {doc.lignes.map((l, i) => (
+          <View key={i} style={[st.line, i > 0 && st.border]}>
+            <Text style={T.headline}>{l.libelle}</Text>
+            <Text style={st.lineMeta}>
+              {l.ref ? `${l.ref} · ` : ''}
+              {euros(l.prix_unitaire_ht)} l'unité
+            </Text>
+            <View style={st.lineRow}>
+              {editable ? (
+                <View style={st.stepper}>
+                  <Pressable
+                    style={st.stepBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Diminuer la quantité"
+                    onPress={() =>
+                      setQte(i, Math.max(step(l), Math.round((l.quantite - step(l)) * 100) / 100))
+                    }
+                  >
+                    <Text style={st.stepText}>−</Text>
+                  </Pressable>
+                  <View style={st.stepSep} />
+                  <Pressable
+                    style={st.stepBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Augmenter la quantité"
+                    onPress={() => setQte(i, Math.round((l.quantite + step(l)) * 100) / 100)}
+                  >
+                    <Text style={st.stepText}>+</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              <Text style={[T.body, { color: C.sub, flex: 1 }]}>Qté {fmtQte(l.quantite)}</Text>
+              <Text style={[T.headline, st.num]}>{euros(l.total_ht)}</Text>
+            </View>
             {editable ? (
-              <View style={st.qtyBox}>
-                <Pressable
-                  style={st.qtyBtn}
-                  accessibilityLabel="Diminuer"
-                  onPress={() => {
-                    const q = Math.max(step(l), Math.round((l.quantite - step(l)) * 100) / 100);
-                    onChange(doc.lignes.map((x, j) => (j === i ? { ...x, quantite: q } : x)));
-                  }}
-                >
-                  <Text style={st.qtyBtnText}>−</Text>
-                </Pressable>
-                <Text style={st.qty}>{fmtQte(l.quantite)}</Text>
-                <Pressable
-                  style={st.qtyBtn}
-                  accessibilityLabel="Augmenter"
-                  onPress={() => {
-                    const q = Math.round((l.quantite + step(l)) * 100) / 100;
-                    onChange(doc.lignes.map((x, j) => (j === i ? { ...x, quantite: q } : x)));
-                  }}
-                >
-                  <Text style={st.qtyBtnText}>+</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <Text style={st.qtyStatic}>Qté {fmtQte(l.quantite)}</Text>
-            )}
-            <Text style={st.pu}>× {euros(l.prix_unitaire_ht)}</Text>
-            <Text style={st.lineTotal}>{euros(l.total_ht)}</Text>
+              <Pressable
+                onPress={() => onChange(doc.lignes.filter((_, j) => j !== i))}
+                style={st.del}
+                accessibilityRole="button"
+                hitSlop={6}
+              >
+                <Text style={st.delText}>Retirer cette ligne</Text>
+              </Pressable>
+            ) : null}
           </View>
-          {editable ? (
-            <Pressable
-              onPress={() => onChange(doc.lignes.filter((_, j) => j !== i))}
-              style={st.del}
-              accessibilityRole="button"
-            >
-              <Text style={st.delText}>🗑 Retirer cette ligne</Text>
-            </Pressable>
-          ) : null}
+        ))}
+      </Card>
+
+      <Card style={{ borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, marginTop: 12 }}>
+        <View style={st.total}>
+          <Text style={[T.body, { color: C.sub }]}>Total HT</Text>
+          <Text style={[T.body, st.num, { color: C.sub }]}>{euros(doc.total_ht)}</Text>
         </View>
-      ))}
-      <View style={st.totals}>
-        <Row label="Total HT" value={euros(doc.total_ht)} />
-        <Row label="TVA 20 %" value={euros(doc.tva)} />
-        <Row label="Total TTC" value={euros(doc.total_ttc)} big />
-      </View>
-    </View>
+        <View style={st.total}>
+          <Text style={[T.body, { color: C.sub }]}>TVA 20 %</Text>
+          <Text style={[T.body, st.num, { color: C.sub }]}>{euros(doc.tva)}</Text>
+        </View>
+        <View style={[st.total, st.border, { minHeight: 48 }]}>
+          <Text style={st.ttc}>Total TTC</Text>
+          <Text style={[st.ttc, st.num]}>{euros(doc.total_ttc)}</Text>
+        </View>
+      </Card>
+    </>
   );
 }
 
-function Row({ label, value, big }: { label: string; value: string; big?: boolean }) {
+function Done({ label, numero }: { label: string; numero: string }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-      <Text style={[T.body, big && { fontWeight: '900', fontSize: 22 }]}>{label}</Text>
-      <Text style={[T.body, { fontWeight: big ? '900' : '700' }, big && { fontSize: 22 }]}>
-        {value}
-      </Text>
+    <View style={st.done} accessibilityRole="alert">
+      <Icon name="check" size={20} color={C.green} />
+      <View style={{ flex: 1 }}>
+        <Text style={[T.headline, { color: C.green }]}>{label}</Text>
+        <Text style={[T.sub, { color: C.green }]}>N° {numero}</Text>
+      </View>
     </View>
   );
 }
@@ -155,174 +173,150 @@ export default function ResultScreen({
     }
   };
 
-  const busy = fState.busy || dState.busy;
+  const busy = !!(fState.busy || dState.busy);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Header
-        title="Compte rendu"
-        subtitle={job.client_nom}
-        onBack={busy ? undefined : onBack}
-        backLabel="← Refaire la note"
-      />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        {res ? <Badge label={res.label} color={res.color} bg={res.bg} /> : null}
-        {result.resume ? <Text style={[T.body, { marginVertical: 8 }]}>{result.resume}</Text> : null}
+    <ScrollView contentContainerStyle={st.content}>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <CircleBtn label="Refaire la note" onPress={onBack} disabled={busy} />
+      </View>
+      <Text style={[T.caption, { color: C.primary, marginTop: 16 }]}>{job.client_nom}</Text>
+      <Text style={[T.largeTitle, { marginTop: 4 }]} accessibilityRole="header">
+        Compte rendu
+      </Text>
 
+      <Card style={{ borderRadius: 20, marginTop: 16 }}>
+        <View style={st.summary}>
+          {res ? (
+            <View style={[st.badge, { backgroundColor: res.bg }]}>
+              {res.ok ? <Icon name="check" size={16} color={res.color} /> : <View style={[st.badgeDot, { backgroundColor: res.color }]} />}
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            {res ? <Text style={T.headline}>{res.label}</Text> : null}
+            {result.resume ? <Text style={[T.sub, { marginTop: 2 }]}>{result.resume}</Text> : null}
+          </View>
+        </View>
         <Pressable
           onPress={() => setShowTranscript((v) => !v)}
-          style={st.transcriptToggle}
           accessibilityRole="button"
+          accessibilityState={{ expanded: showTranscript }}
+          style={({ pressed }) => [st.toggle, st.border, pressed && { opacity: 0.55 }]}
         >
-          <Text style={st.transcriptToggleText}>
-            {showTranscript ? '▼ Masquer ce que vous avez dit' : '▶ Voir ce que vous avez dit'}
+          <Text style={[T.body, { color: C.primary, fontWeight: '500' }]}>
+            {showTranscript ? 'Masquer la transcription' : 'Voir la transcription'}
           </Text>
+          <View style={showTranscript ? { transform: [{ rotate: '90deg' }] } : null}>
+            <Icon name="chevron" size={16} color={C.chevron} />
+          </View>
         </Pressable>
         {showTranscript ? (
-          <View style={st.transcript}>
-            <Text style={[T.body, { fontStyle: 'italic' }]}>« {result.transcript} »</Text>
-          </View>
+          <Text style={[T.body, st.transcript]}>« {result.transcript} »</Text>
         ) : null}
+      </Card>
 
-        {/* FACTURE */}
-        <View style={st.block}>
-          <Text style={st.blockTitle}>Facture</Text>
-          {facture ? (
-            <>
-              {facture.regle ? (
-                <View style={st.rule}>
-                  <Text style={st.ruleText}>{facture.regle}</Text>
-                </View>
-              ) : null}
-              <Lignes
-                doc={facture}
-                editable={!fState.numero && !fState.busy}
-                onChange={(l) => setFacture(recompute(facture, l))}
-              />
-              {fState.numero ? (
-                <View style={st.success}>
-                  <Text style={st.successText}>✅ Facture enregistrée</Text>
-                  <Text style={st.successNum}>N° {fState.numero}</Text>
-                </View>
-              ) : (
-                <>
-                  {fState.error ? <ErrorBox message={fState.error} /> : null}
-                  <Btn
-                    label={
-                      fState.busy
-                        ? 'Enregistrement…'
-                        : fState.error
-                        ? 'Réessayer'
-                        : '✅ Valider la facture'
-                    }
-                    variant="success"
-                    disabled={fState.busy || facture.lignes.length === 0}
-                    onPress={validerFacture}
-                    style={{ marginTop: 12 }}
-                  />
-                </>
-              )}
-            </>
-          ) : (
-            <Text style={T.body}>Pas de facture pour cette intervention.</Text>
-          )}
-        </View>
-
-        {/* DEVIS */}
-        {devis ? (
-          <View style={st.block}>
-            <Text style={st.blockTitle}>Devis</Text>
-            {devis.objet ? <Text style={[T.body, { fontWeight: '700', marginBottom: 6 }]}>{devis.objet}</Text> : null}
-            <Lignes
-              doc={devis}
-              editable={!dState.id && !dState.busy}
-              onChange={(l) => setDevis(recompute(devis, l))}
-            />
-            {dState.id ? (
-              <View style={st.success}>
-                <Text style={st.successText}>📨 Devis envoyé</Text>
-                <Text style={st.successNum}>N° {dState.id}</Text>
-              </View>
+      {/* FACTURE */}
+      <Text style={[T.caption, st.section]}>Facture</Text>
+      {facture ? (
+        <>
+          <Lignes
+            doc={facture}
+            editable={!fState.numero && !fState.busy}
+            onChange={(l) => setFacture(recompute(facture, l))}
+          />
+          {facture.regle ? <Text style={st.footnote}>{facture.regle}</Text> : null}
+          <View style={{ marginTop: 14 }}>
+            {fState.numero ? (
+              <Done label="Facture enregistrée" numero={fState.numero} />
             ) : (
               <>
-                {dState.error ? <ErrorBox message={dState.error} /> : null}
+                {fState.error ? <ErrorBox message={fState.error} /> : null}
                 <Btn
-                  label={dState.busy ? 'Envoi…' : dState.error ? 'Réessayer' : '📨 Envoyer le devis'}
-                  disabled={dState.busy || devis.lignes.length === 0}
-                  onPress={envoyerDevis}
-                  style={{ marginTop: 12 }}
+                  label={fState.busy ? 'Enregistrement…' : fState.error ? 'Réessayer' : 'Valider la facture'}
+                  disabled={fState.busy || facture.lignes.length === 0}
+                  onPress={validerFacture}
                 />
               </>
             )}
           </View>
-        ) : null}
+        </>
+      ) : (
+        <Card style={{ borderRadius: 20, padding: 16 }}>
+          <Text style={T.sub}>Pas de facture pour cette intervention.</Text>
+        </Card>
+      )}
 
-        {fState.numero && (!devis || dState.id) ? (
-          <Btn label="Retour à ma tournée" onPress={onDone} style={{ marginTop: 8 }} />
-        ) : null}
-      </ScrollView>
-    </View>
+      {/* DEVIS */}
+      {devis ? (
+        <>
+          <Text style={[T.caption, st.section]}>Devis</Text>
+          {devis.objet ? <Text style={[T.headline, { marginLeft: 16, marginBottom: 8 }]}>{devis.objet}</Text> : null}
+          <Lignes
+            doc={devis}
+            editable={!dState.id && !dState.busy}
+            onChange={(l) => setDevis(recompute(devis, l))}
+          />
+          <View style={{ marginTop: 14 }}>
+            {dState.id ? (
+              <Done label="Devis envoyé" numero={dState.id} />
+            ) : (
+              <>
+                {dState.error ? <ErrorBox message={dState.error} /> : null}
+                <Btn
+                  label={dState.busy ? 'Envoi…' : dState.error ? 'Réessayer' : 'Envoyer le devis'}
+                  disabled={dState.busy || devis.lignes.length === 0}
+                  onPress={envoyerDevis}
+                />
+              </>
+            )}
+          </View>
+        </>
+      ) : null}
+
+      {fState.numero && (!devis || dState.id) ? (
+        <Btn label="Retour à la tournée" variant="tinted" onPress={onDone} style={{ marginTop: 12 }} />
+      ) : null}
+    </ScrollView>
   );
 }
 
 const st = StyleSheet.create({
-  transcriptToggle: { paddingVertical: 12 },
-  transcriptToggleText: { fontSize: 19, color: C.primary, fontWeight: '800' },
-  transcript: {
-    backgroundColor: C.card,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: C.border,
-    marginBottom: 8,
-  },
-  block: {
-    backgroundColor: C.card,
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 16,
-    borderWidth: 2,
-    borderColor: C.border,
-  },
-  blockTitle: { fontSize: 26, fontWeight: '900', color: C.text, marginBottom: 8 },
-  rule: {
-    backgroundColor: C.blueBg,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 10,
-    borderLeftWidth: 6,
-    borderLeftColor: C.primary,
-  },
-  ruleText: { fontSize: 18, color: C.primaryDark, fontWeight: '700' },
-  line: { paddingVertical: 10, borderBottomWidth: 1, borderColor: C.border },
-  lineLabel: { fontSize: 19, fontWeight: '700', color: C.text },
-  lineRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6, flexWrap: 'wrap' },
-  qtyBox: { flexDirection: 'row', alignItems: 'center', marginRight: 10 },
-  qtyBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: C.primary,
+  content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
+  border: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.sep },
+  summary: { flexDirection: 'row', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  badgeDot: { width: 10, height: 10, borderRadius: 5 },
+  toggle: {
+    minHeight: 44,
+    marginLeft: 16,
+    paddingRight: 16,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
-  qtyBtnText: { fontSize: 28, fontWeight: '900', color: C.primary, lineHeight: 32 },
-  qty: { fontSize: 20, fontWeight: '800', minWidth: 44, textAlign: 'center', color: C.text },
-  qtyStatic: { fontSize: 18, color: C.sub, marginRight: 10 },
-  pu: { fontSize: 17, color: C.sub, flex: 1 },
-  lineTotal: { fontSize: 19, fontWeight: '800', color: C.text },
-  del: { paddingVertical: 8, alignSelf: 'flex-start' },
-  delText: { fontSize: 16, color: C.red, fontWeight: '700' },
-  totals: { marginTop: 10 },
-  success: {
-    marginTop: 12,
-    padding: 16,
-    borderRadius: 12,
+  transcript: { fontStyle: 'italic', color: C.sub, paddingHorizontal: 16, paddingBottom: 14 },
+  section: { marginTop: 24, marginBottom: 8, marginLeft: 16 },
+  footnote: { marginTop: 8, marginHorizontal: 16, fontSize: 13, lineHeight: 18, color: C.sub },
+  line: { paddingVertical: 14, paddingRight: 16 },
+  lineMeta: { marginTop: 2, fontSize: 13, lineHeight: 18, color: C.sub },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
+  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.fill, borderRadius: 12 },
+  stepBtn: { width: 46, height: 44, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 22, lineHeight: 26, color: C.text },
+  stepSep: { width: 1, height: 18, backgroundColor: '#CFCFD4' },
+  num: { fontVariant: ['tabular-nums'] },
+  del: { marginTop: 10, alignSelf: 'flex-start' },
+  delText: { fontSize: 15, lineHeight: 20, color: C.red, fontWeight: '500' },
+  total: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ttc: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: C.text },
+  done: {
+    minHeight: 56,
+    borderRadius: 20,
     backgroundColor: C.greenBg,
-    borderWidth: 2,
-    borderColor: C.green,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
   },
-  successText: { fontSize: 21, fontWeight: '900', color: C.green },
-  successNum: { fontSize: 20, fontWeight: '800', color: C.text, marginTop: 4 },
 });

@@ -6,6 +6,7 @@ import { Job, Technicien, VoiceResponse } from './src/api';
 import { loadApiUrl, loadSavedTech, saveTech } from './src/config';
 import { C, Loading } from './src/ui';
 import TechScreen from './src/screens/TechScreen';
+import PinScreen from './src/screens/PinScreen';
 import TourneeScreen from './src/screens/TourneeScreen';
 import JobScreen from './src/screens/JobScreen';
 import ResultScreen from './src/screens/ResultScreen';
@@ -13,6 +14,7 @@ import ResultScreen from './src/screens/ResultScreen';
 type Screen =
   | { name: 'boot' }
   | { name: 'techs' }
+  | { name: 'pin'; tech: Technicien }
   | { name: 'tournee'; tech: Technicien }
   | { name: 'job'; tech: Technicien; job: Job }
   | { name: 'result'; tech: Technicien; job: Job; result: VoiceResponse };
@@ -25,12 +27,14 @@ export default function App() {
     (async () => {
       await loadApiUrl();
       const t = await loadSavedTech<Technicien>();
-      setScreen(t && t.matricule ? { name: 'tournee', tech: t } : { name: 'techs' });
+      // Un technicien mémorisé doit quand même saisir son code à chaque ouverture.
+      setScreen(t && t.matricule ? { name: 'pin', tech: t } : { name: 'techs' });
     })();
   }, []);
 
   const back = useCallback((): boolean => {
     switch (screen.name) {
+      case 'pin':
       case 'tournee':
         saveTech(null);
         setDate(null);
@@ -61,9 +65,21 @@ export default function App() {
       content = (
         <TechScreen
           onPick={(tech) => {
-            saveTech(tech);
             setDate(null);
-            setScreen({ name: 'tournee', tech });
+            setScreen({ name: 'pin', tech });
+          }}
+        />
+      );
+      break;
+    case 'pin':
+      content = (
+        <PinScreen
+          key={screen.tech.matricule}
+          tech={screen.tech}
+          onBack={back}
+          onSuccess={() => {
+            saveTech(screen.tech);
+            setScreen({ name: 'tournee', tech: screen.tech });
           }}
         />
       );
@@ -108,7 +124,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={st.root} edges={['top', 'bottom']}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <View style={st.inner}>{content}</View>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -116,6 +132,6 @@ export default function App() {
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.primary },
+  root: { flex: 1, backgroundColor: C.bg },
   inner: { flex: 1, backgroundColor: C.bg, width: '100%', maxWidth: 720, alignSelf: 'center' },
 });
