@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 // sur Android, URL lue au moment du build (EXPO_PUBLIC_API_URL), sinon valeur par défaut.
 const sameOrigin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : '';
 export const DEFAULT_API_URL: string = (
-  sameOrigin || process.env.EXPO_PUBLIC_API_URL || 'https://brevane-os.vercel.app'
+  sameOrigin || process.env.EXPO_PUBLIC_API_URL || 'https://brevane-os-three.vercel.app'
 ).replace(/\/+$/, '');
 
 const KEY_API = 'brevane.apiUrl';
