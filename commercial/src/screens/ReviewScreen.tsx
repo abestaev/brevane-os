@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { chiffrer, Commercial, Devis, DevisReponse, envoyerDevis, euros, Fiche } from '../api';
+import { chiffrer, Commercial, Devis, DevisReponse, envoyerDevis, euros } from '../api';
 import { Btn, C, ErrorBox, Icon, RoundBtn, sep, T } from '../ui';
 
 const fmtQte = (q: number) => (Number.isInteger(q) ? String(q) : String(q).replace('.', ','));
 
 export default function ReviewScreen({
   user,
-  fiche,
   reponse,
   onBack,
   onDone,
+  onChangerClient,
 }: {
   user: Commercial;
-  fiche: Fiche;
   reponse: DevisReponse;
   onBack: () => void;
   onDone: () => void;
+  onChangerClient: () => void;
 }) {
+  const client = reponse.client;
   const [devis, setDevis] = useState<Devis>(reponse.devis);
   const [etat, setEtat] = useState<{ busy?: boolean; error?: string; id?: string }>({});
   const [dictee, setDictee] = useState(false);
@@ -31,7 +32,7 @@ export default function ReviewScreen({
     setEtat({ busy: true });
     try {
       const r = await envoyerDevis({
-        client_ref: fiche.client.client_ref,
+        client_ref: client.client_ref,
         commercial: user.matricule,
         transcript: reponse.transcript,
         devis,
@@ -51,9 +52,22 @@ export default function ReviewScreen({
           <RoundBtn onPress={onBack} label="Modifier la demande" disabled={fige} />
         </View>
 
-        <Text style={[T.caption, { marginTop: 22 }]}>
-          {fiche.client.nom} · {devis.objet}
-        </Text>
+        <Pressable
+          onPress={onChangerClient}
+          disabled={fige}
+          accessibilityRole="button"
+          accessibilityLabel={`Client : ${client.nom}. Changer de client`}
+          style={({ pressed }) => [st.client, pressed && { backgroundColor: C.fill2 }]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={T.caption}>{reponse.client_detecte ? 'Client reconnu dans votre demande' : 'Client'}</Text>
+            <Text style={[T.headline, { marginTop: 2 }]}>{client.nom}</Text>
+            {client.ville ? <Text style={[T.sub, { fontSize: 14 }]}>{client.ville}</Text> : null}
+          </View>
+          {fige ? null : <Text style={st.changer}>Changer</Text>}
+        </Pressable>
+
+        <Text style={[T.caption, { marginTop: 22 }]}>{devis.objet}</Text>
         <Text style={[T.display, st.num, { marginTop: 4 }]} accessibilityRole="header">
           {euros(devis.total_ttc)}
         </Text>
@@ -167,6 +181,8 @@ export default function ReviewScreen({
 const st = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 },
   num: { fontVariant: ['tabular-nums'] },
+  client: { marginTop: 18, borderRadius: 18, backgroundColor: C.fill, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  changer: { fontSize: 15, fontWeight: '600', color: C.text, textDecorationLine: 'underline' },
   section: { marginTop: 28, marginBottom: 6 },
   line: { paddingVertical: 14 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },

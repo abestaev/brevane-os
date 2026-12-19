@@ -33,3 +33,48 @@ export async function ficheClient(ref: string): Promise<FicheClient | null> {
   ]);
   return { client, pannes_12m: p?.pannes_12m ?? 0, derniere_panne: p?.derniere_panne ?? null, contrat: contrat ?? null, equipements, devis };
 }
+
+// ---------- Reconnaissance du client cité à l'oral
+
+/** « Pausa Café Paris-18ème » -> ["pausa", "cafe", "paris", "18"] : sans accents, sans ponctuation, ordinaux réduits au nombre. */
+function mots(s: string): string[] {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/(\d+)\s*(?:er|ere|e|eme|nd|nde)\b/g, "$1")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+}
+
+export type Candidat = { client_ref: string; nom: string; ville: string | null; score: number };
+
+/**
+ * Cherche le client cité par le commercial : d'abord dans son portefeuille, puis dans toute la base.
+ * Score = recouvrement des mots (2·communs / (cités + nom)). On ne tranche que si un client se détache nettement ;
+ * sinon on renvoie les plus proches et c'est le commercial qui choisit.
+ */
+export async function trouverClient(cite: string, commercial: string | null): Promise<{ client: Candidat | null; candidats: Candidat[] }> {
+  const voulu = mots(cite);
+  if (voulu.length === 0) return { client: null, candidats: [] };
+  const classer = (rows: { client_ref: string; nom: string; ville: string | null }[]) =>
+    rows.map((r) => {
+      const nom = mots(r.nom);
+      const reste = [...nom];
+      let communs = 0;
+      for (const m of voulu) { const i = reste.indexOf(m); if (i >= 0) { communs++; reste.splice(i, 1); } }
+      return { ...r, score: (2 * communs) / (voulu.length + nom.length) };
+    }).filter((c) => c.score >= 0.4).sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
+  const net = (c: Candidat[]) => c[0] && c[0].score >= 0.75 && (c.length === 1 || c[0].score - c[1].score >= 0.05) ? c[0] : null;
+
+  let candidats: Candidat[] = [];
+  if (commercial) {
+    candidats = classer(await q(`select c.client_ref, c.nom, c.ville from client_commercial cc join clients c using (client_ref)
+      where cc.commercial = $1`, [commercial]));
+    const trouve = net(candidats);
+    if (trouve) return { client: trouve, candidats: candidats.slice(0, 5) };
+  }
+  // Hors portefeuille : on ne charge que les clients dont le nom contient le mot le plus long cité.
+  const cle = [...voulu].sort((a, b) => b.length - a.length)[0];
+  const tous = classer(await q(`select client_ref, nom, ville from clients
+    where translate(lower(nom), 'àâäéèêëîïôöùûüç', 'aaaeeeeiioouuuc') like '%' || $1 || '%' limit 800`, [cle]));
+  const fusion = [...candidats, ...tous.filter((t) => !candidats.some((c) => c.client_ref === t.client_ref))]
+    .sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
+  return { client: net(fusion), candidats: fusion.slice(0, 5) };
+}

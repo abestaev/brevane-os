@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Commercial, DevisReponse, Fiche } from './src/api';
+import { ClientAChoisir, Commercial, DevisReponse, Fiche, preparerDevis } from './src/api';
 import { loadApiUrl, loadSavedUser, saveUser } from './src/config';
 import { C, Loading } from './src/ui';
 import LoginScreen from './src/screens/LoginScreen';
@@ -16,10 +16,11 @@ type Screen =
   | { name: 'boot' }
   | { name: 'login'; saved: Commercial | null }
   | { name: 'home'; user: Commercial }
-  | { name: 'pick'; user: Commercial }
   | { name: 'client'; user: Commercial; ref: string }
-  | { name: 'compose'; user: Commercial; fiche: Fiche }
-  | { name: 'review'; user: Commercial; fiche: Fiche; reponse: DevisReponse };
+  // fiche = client connu (devis lancé depuis sa fiche) ; null = client à reconnaître dans la dictée.
+  | { name: 'compose'; user: Commercial; fiche: Fiche | null; autoStart: boolean; texte?: string }
+  | { name: 'pick'; user: Commercial; fiche: Fiche | null; choix: ClientAChoisir }
+  | { name: 'review'; user: Commercial; fiche: Fiche | null; reponse: DevisReponse };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'boot' });
@@ -40,15 +41,22 @@ export default function App() {
         saveUser(null);
         setScreen({ name: 'login', saved: null });
         return true;
-      case 'pick':
       case 'client':
         setScreen({ name: 'home', user: screen.user });
         return true;
       case 'compose':
-        setScreen({ name: 'client', user: screen.user, ref: screen.fiche.client.client_ref });
+        setScreen(
+          screen.fiche
+            ? { name: 'client', user: screen.user, ref: screen.fiche.client.client_ref }
+            : { name: 'home', user: screen.user }
+        );
+        return true;
+      case 'pick':
+        setScreen({ name: 'compose', user: screen.user, fiche: screen.fiche, autoStart: false, texte: screen.choix.transcript });
         return true;
       case 'review':
-        setScreen({ name: 'compose', user: screen.user, fiche: screen.fiche });
+        // Retour sur la demande, au clavier, pour la corriger sans tout redicter.
+        setScreen({ name: 'compose', user: screen.user, fiche: screen.fiche, autoStart: false, texte: screen.reponse.transcript });
         return true;
       default:
         return false;
@@ -85,7 +93,7 @@ export default function App() {
           onOnglet={setOnglet}
           onLogout={back}
           onOpen={(ref) => setScreen({ name: 'client', user: screen.user, ref })}
-          onNouveau={() => setScreen({ name: 'pick', user: screen.user })}
+          onNouveau={() => setScreen({ name: 'compose', user: screen.user, fiche: null, autoStart: true })}
         />
       );
       break;
@@ -93,8 +101,18 @@ export default function App() {
       content = (
         <PickClientScreen
           user={screen.user}
+          cite={screen.choix.client_cite}
+          suggestions={screen.choix.candidats}
           onBack={back}
-          onPick={(fiche) => setScreen({ name: 'compose', user: screen.user, fiche })}
+          onPick={async (client_ref) => {
+            // Même demande, client imposé : pas besoin de redicter.
+            const r = await preparerDevis(
+              { kind: 'text', text: screen.choix.transcript },
+              { client_ref, commercial: screen.user.matricule }
+            );
+            if ('client_a_choisir' in r) throw new Error('Client introuvable.');
+            setScreen({ name: 'review', user: screen.user, fiche: screen.fiche, reponse: r });
+          }}
         />
       );
       break;
@@ -104,16 +122,21 @@ export default function App() {
           key={screen.ref}
           clientRef={screen.ref}
           onBack={back}
-          onDevis={(fiche) => setScreen({ name: 'compose', user: screen.user, fiche })}
+          onDevis={(fiche) => setScreen({ name: 'compose', user: screen.user, fiche, autoStart: true })}
         />
       );
       break;
     case 'compose':
       content = (
         <ComposeScreen
+          key={`${screen.fiche?.client.client_ref ?? 'libre'}-${screen.autoStart}-${screen.texte ?? ''}`}
+          user={screen.user}
           fiche={screen.fiche}
+          autoStart={screen.autoStart}
+          texteInitial={screen.texte}
           onBack={back}
           onResult={(reponse) => setScreen({ name: 'review', user: screen.user, fiche: screen.fiche, reponse })}
+          onChoisirClient={(choix) => setScreen({ name: 'pick', user: screen.user, fiche: screen.fiche, choix })}
         />
       );
       break;
@@ -121,9 +144,16 @@ export default function App() {
       content = (
         <ReviewScreen
           user={screen.user}
-          fiche={screen.fiche}
           reponse={screen.reponse}
           onBack={back}
+          onChangerClient={() =>
+            setScreen({
+              name: 'pick',
+              user: screen.user,
+              fiche: null,
+              choix: { transcript: screen.reponse.transcript, client_a_choisir: true, client_cite: null, candidats: [] },
+            })
+          }
           onDone={() => {
             setOnglet('devis');
             setScreen({ name: 'home', user: screen.user });

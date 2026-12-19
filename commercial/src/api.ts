@@ -65,7 +65,24 @@ export type Devis = {
   total_ttc: number;
 };
 
-export type DevisReponse = { transcript: string; resume: string; devis: Devis };
+export type ClientCourt = { client_ref: string; nom: string; ville: string | null };
+
+export type DevisReponse = {
+  transcript: string;
+  resume: string;
+  devis: Devis;
+  client: ClientCourt;
+  /** Vrai quand le client a été reconnu dans la dictée (devis lancé sans client). */
+  client_detecte: boolean;
+};
+
+/** Le serveur n'a pas pu trancher : le commercial choisit le client, puis on rechiffre avec le même texte. */
+export type ClientAChoisir = {
+  transcript: string;
+  client_a_choisir: true;
+  client_cite: string | null;
+  candidats: ClientCourt[];
+};
 
 export type DevisEnvoye = {
   devis_id: string;
@@ -150,9 +167,13 @@ export const getFiche = (ref: string) => request<Fiche>(`/api/client?ref=${enc(r
 
 export const getMesDevis = (commercial: string) => request<DevisEnvoye[]>(`/api/devis?auteur=${enc(commercial)}`);
 
-export async function preparerDevis(saisie: Saisie, client_ref: string): Promise<DevisReponse> {
+export async function preparerDevis(
+  saisie: Saisie,
+  qui: { client_ref?: string; commercial: string }
+): Promise<DevisReponse | ClientAChoisir> {
   const form = new FormData();
-  form.append('client_ref', client_ref);
+  if (qui.client_ref) form.append('client_ref', qui.client_ref);
+  form.append('commercial', qui.commercial);
   if (saisie.kind === 'text') {
     form.append('text', saisie.text);
   } else if (Platform.OS === 'web') {
@@ -163,9 +184,9 @@ export async function preparerDevis(saisie: Saisie, client_ref: string): Promise
   } else {
     const ext = saisie.uri.split('.').pop() || 'm4a';
     form.append('audio', { uri: saisie.uri, name: `note.${ext}`, type: ext === 'm4a' ? 'audio/m4a' : `audio/${ext}` } as any);
-    return upload<DevisReponse>('/api/devis-commercial', form, 120000);
+    return upload<DevisReponse | ClientAChoisir>('/api/devis-commercial', form, 120000);
   }
-  return request<DevisReponse>('/api/devis-commercial', { method: 'POST', body: form }, 120000);
+  return request<DevisReponse | ClientAChoisir>('/api/devis-commercial', { method: 'POST', body: form }, 120000);
 }
 
 export function envoyerDevis(p: { client_ref: string; commercial: string; transcript: string; devis: Devis }) {

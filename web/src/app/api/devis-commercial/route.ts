@@ -2,7 +2,7 @@ import { q } from "@/lib/db";
 import { json, fail, options } from "@/lib/http";
 import { transcribe, chatJSON } from "@/lib/mistral";
 import { grille } from "@/lib/tarifs";
-import { ficheClient } from "@/lib/client";
+import { ficheClient, trouverClient } from "@/lib/client";
 import { CONTRATS, REMISE_MAX, chiffrer, lignesContrat, type FormuleContrat, type LigneDevis } from "@/lib/commerce";
 
 export const OPTIONS = options;
@@ -17,6 +17,7 @@ const OBJETS = [
 ];
 
 type Extraction = {
+  client_cite: string | null;
   resume: string;
   type: "contrat" | "materiel" | "inconnu";
   formule: FormuleContrat | null;
@@ -30,8 +31,11 @@ type Extraction = {
 export async function POST(req: Request) {
   try {
     const fd = await req.formData();
-    const fiche = await ficheClient(String(fd.get("client_ref") ?? ""));
-    if (!fiche) return json({ error: "Client introuvable" }, 404);
+    const clientRef = String(fd.get("client_ref") ?? "");
+    const commercial = String(fd.get("commercial") ?? "") || null;
+    // Client connu (devis lancé depuis sa fiche) ou à reconnaître dans la dictée (devis lancé depuis l'accueil).
+    let fiche = clientRef ? await ficheClient(clientRef) : null;
+    if (clientRef && !fiche) return json({ error: "Client introuvable" }, 404);
 
     const audio = fd.get("audio");
     let transcript = String(fd.get("text") ?? "").trim();
@@ -40,10 +44,12 @@ export async function POST(req: Request) {
     }
     if (!transcript) return json({ error: "Rien n'a été entendu. Réessayez en parlant plus près du téléphone." }, 400);
 
-    const parc = fiche.equipements.map((e) => `${e.type} ${e.marque} ${e.modele}${e.annee ? ` (${e.annee})` : ""}`);
+    const parc = (fiche?.equipements ?? []).map((e) => `${e.type} ${e.marque} ${e.modele}${e.annee ? ` (${e.annee})` : ""}`);
     const system = `Tu es l'assistant de l'administration des ventes de Brévane Froid & Cuisine (froid commercial et cuisine professionnelle).
 Un commercial terrain dicte, en français parlé, le devis qu'il veut préparer pour un client. Tu extrais UNIQUEMENT ce qui est dit, sans inventer.
 Réponds en JSON strict avec les clés :
+- "client_cite": le nom du client tel que le commercial le dit, ville ou arrondissement compris (ex. "Pausa Café Paris 18e"),
+  ou null s'il ne nomme aucun client.
 - "resume": une phrase claire décrivant le devis, pour le client.
 - "type": "contrat" si le devis porte sur un contrat de maintenance ; "materiel" s'il porte sur du matériel, un remplacement, un ajout,
   une installation ou une grosse réparation ; "inconnu" si on ne peut pas savoir.
@@ -54,13 +60,27 @@ Réponds en JSON strict avec les clés :
   "Remplacement équipement" si l'appareil n'a pas d'entrée dédiée ; "Extension / ajout matériel" pour du matériel en plus ;
   "Installation chambre froide / cuisine complète" pour une installation complète ; "Réparation lourde" pour une grosse réparation.
 - "quantite": nombre d'appareils concernés (1 par défaut).`;
-    const user = `Client : ${fiche.client.nom} (${fiche.client.segment ?? "segment inconnu"}, ${fiche.client.ville ?? ""}).
+    const contexte = fiche
+      ? `Client : ${fiche.client.nom} (${fiche.client.segment ?? "segment inconnu"}, ${fiche.client.ville ?? ""}).
 Contrat actuel : ${fiche.contrat ? `${fiche.contrat.formule} (${fiche.contrat.statut})` : "aucun"}.
-Parc connu (${parc.length} équipement(s)) : ${parc.slice(0, 15).join(" ; ") || "aucun"}.
+Parc connu (${parc.length} équipement(s)) : ${parc.slice(0, 15).join(" ; ") || "aucun"}.`
+      : "Client : à identifier d'après la demande.";
+    const user = `${contexte}
 
 Demande du commercial :
 """${transcript}"""`;
     const x = await chatJSON<Extraction>(system, user);
+
+    // Client non fourni : on le reconnaît dans la dictée. S'il n'est pas net, le commercial choisit parmi les plus proches.
+    if (!fiche) {
+      const cite = (x.client_cite ?? "").trim();
+      const r = cite ? await trouverClient(cite, commercial) : { client: null, candidats: [] };
+      fiche = r.client ? await ficheClient(r.client.client_ref) : null;
+      if (!fiche) {
+        return json({ transcript, client_a_choisir: true, client_cite: cite || null,
+          candidats: r.candidats.map(({ client_ref, nom, ville }) => ({ client_ref, nom, ville })) });
+      }
+    }
 
     let lignes: LigneDevis[] = [];
     let objet = "";
@@ -100,6 +120,8 @@ Demande du commercial :
     return json({
       transcript, resume: x.resume,
       devis: { objet, type: x.type, formule, remise_max: formule ? REMISE_MAX : 0, regle, ...c },
+      client: { client_ref: fiche.client.client_ref, nom: fiche.client.nom, ville: fiche.client.ville },
+      client_detecte: !clientRef,
       contexte: { client: fiche.client.nom, contrat: fiche.contrat, nb_equipements: fiche.equipements.length },
     });
   } catch (e) { return fail(e); }
